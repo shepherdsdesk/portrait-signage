@@ -1,0 +1,8 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function admin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+  match /admins/{uid} { allow get: if request.auth != null && request.auth.uid == uid; allow list, write: if false; }
+  match /signage/main { allow read: if true; allow create, update: if admin() && request.resource.data.keys().hasOnly(['rotation','slides','updatedAt']) && request.resource.data.rotation in [0,90,270] && request.resource.data.slides is list && request.resource.data.slides.size() <= 100; allow delete: if false; }
+ }
+}
