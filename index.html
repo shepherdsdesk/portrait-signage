@@ -1,15 +1,345 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signage Studio TV</title><style>*{box-sizing:border-box;cursor:none}body{margin:0;background:#111;overflow:hidden}#stage{position:absolute;left:50%;top:50%;overflow:hidden;background:#182e50}#stage img,#stage video,#stage section{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}section{display:flex;flex-direction:column;justify-content:center;text-align:center;background:linear-gradient(145deg,#e6f0ff,#fff);color:#23477c;font: bold 5vmin sans-serif}section small{font-size:.45em;letter-spacing:.2em} .slide{opacity:0;transition:opacity .8s}</style><div id="stage"><section><small>HALLELUJAH CHURCH</small><p>환영합니다</p><small>WELCOME</small></section></div><script src="firebase-config.js"></script><script>
-var stage=document.getElementById('stage'), rotation=90, list=[],idx=-1,active=null,pending=null,timer,loadTimer,watch,paused=false,seq=0,signature='',busy=false;
-function resize(){stage.style.width=(rotation===0?innerWidth:innerHeight)+'px';stage.style.height=(rotation===0?innerHeight:innerWidth)+'px';stage.style.transform='translate(-50%,-50%) rotate('+rotation+'deg)'}
-function clear(){clearTimeout(timer);clearTimeout(loadTimer);clearInterval(watch)}
-function remove(e){if(!e)return;if(e.tagName==='VIDEO'){e.pause();e.removeAttribute('src');e.load()}if(e.parentNode)e.parentNode.removeChild(e)}
-function show(n){clear();var id=++seq;remove(pending);pending=null;if(!list.length){remove(active);active=null;return}idx=(n%list.length+list.length)%list.length;var item=list[idx],v=item.type==='video',el=document.createElement(v?'video':'img'),ready=false;pending=el;el.className='slide';stage.appendChild(el);function fail(){if(id!==seq)return;clear();remove(el);if(active===el)active=null;pending=null;timer=setTimeout(function(){show(idx+1)},3000)}function reveal(){if(id!==seq||ready)return;ready=true;clearTimeout(loadTimer);var old=active;active=el;pending=null;el.offsetWidth;el.style.opacity=1;if(old){old.style.opacity=0;if(old.tagName==='VIDEO')old.pause();setTimeout(function(){remove(old)},850)}if(v){var last=-1,stamp=Date.now();watch=setInterval(function(){if(paused||el.currentTime!==last){last=el.currentTime;stamp=Date.now()}else if(Date.now()-stamp>20000)fail()},2000)}else if(!paused)timer=setTimeout(function(){show(idx+1)},Math.max(1,Number(item.duration)||7)*1000)}
-el.onerror=fail;loadTimer=setTimeout(fail,15000);if(v){el.muted=true;el.setAttribute('playsinline','');el.onloadeddata=function(){if(paused){reveal();return}var p=el.play();if(p&&p.catch)p.catch(fail)};el.onplaying=reveal;el.onended=function(){if(id===seq)show(idx+1)}}else el.onload=reveal;el.src=item.src}
-function applyPlaylist(d){if(!d||!Array.isArray(d.slides))return;rotation=[0,90,270].indexOf(Number(d.rotation))>=0?Number(d.rotation):90;resize();var now=Date.now();var next=d.slides.filter(function(s){return s.src&&(!s.start||Date.parse(s.start)<=now)&&(!s.end||Date.parse(s.end)>now)});var sig=JSON.stringify(next);if(sig!==signature){signature=sig;list=next;show(0)}}
-var channel=/(?:[?&])channel=prayer(?:&|$)/.test(location.search)?'prayer':'main';var fallbackFile=channel==='prayer'?'prayer-playlist.json':'playlist.json';if(channel==='prayer'){stage.getElementsByTagName('p')[0].textContent='중보기도팀';stage.getElementsByTagName('small')[1].textContent='INTERCESSORY PRAYER'}var cloudLoaded=false;
-function unpack(v){if(v.stringValue!==undefined)return v.stringValue;if(v.integerValue!==undefined)return Number(v.integerValue);if(v.doubleValue!==undefined)return v.doubleValue;if(v.booleanValue!==undefined)return v.booleanValue;if(v.arrayValue)return (v.arrayValue.values||[]).map(unpack);if(v.mapValue){var o={};Object.keys(v.mapValue.fields||{}).forEach(function(k){o[k]=unpack(v.mapValue.fields[k])});return o}return null}
-function refresh(){if(busy)return;busy=true;var c=window.SIGNAGE_FIREBASE||{},cloud=c.projectId&&c.apiKey;var x=new XMLHttpRequest();var url=cloud?'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(c.projectId)+'/databases/(default)/documents/signage/'+channel+'?key='+encodeURIComponent(c.apiKey):fallbackFile+'?t='+Date.now();x.open('GET',url);x.timeout=12000;x.onload=function(){busy=false;try{if(x.status===404&&cloud&&!cloudLoaded){fallback();return}if(x.status!==200)return;var d=JSON.parse(x.responseText);if(cloud){d=unpack({mapValue:{fields:d.fields}});cloudLoaded=true}applyPlaylist(d)}catch(e){}};x.onerror=x.ontimeout=function(){busy=false};x.send()}
-function fallback(){var x=new XMLHttpRequest();x.open('GET',fallbackFile+'?t='+Date.now());x.timeout=12000;x.onload=function(){try{if(x.status===200&&!cloudLoaded)applyPlaylist(JSON.parse(x.responseText))}catch(e){}};x.send()}
-function full(){var e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen||e.webkitRequestFullScreen;if(f){try{var p=f.call(e);if(p&&p.catch)p.catch(function(){})}catch(e){}}}
-var tried=false;document.addEventListener('keydown',function(e){if(e.keyCode===70){full();return}if(e.keyCode===13){if(!tried){tried=true;full();return}paused=!paused;if(paused){clearTimeout(timer);if(active&&active.tagName==='VIDEO')active.pause()}else if(active&&active.tagName==='VIDEO'){var p=active.play();if(p&&p.catch)p.catch(function(){show(idx+1)})}else show(idx);return}if(e.keyCode===37||e.keyCode===39){e.preventDefault();show(idx+(e.keyCode===37?-1:1))}});document.addEventListener('click',full);window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',resize);document.addEventListener('webkitfullscreenchange',resize);resize();fallback();refresh();setInterval(refresh,30000);
-</script></html>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Signage Studio TV</title>
+<style>
+  /* 커서 숨김 + 선택 방지 (TV 키오스크) */
+  * { box-sizing: border-box; cursor: none !important; -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+
+  /* 세로 화면 영역: JS가 가로·세로 길이를 바꾼 뒤 중심 기준으로 회전 */
+  #stage { position: absolute; left: 50%; top: 50%; overflow: hidden; background: #000; transform-origin: center center; }
+
+  /* 두 장의 레이어를 번갈아 쓰며 크로스페이드 */
+  .layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; z-index: 1; transition: opacity 800ms ease-in-out; }
+  .layer img, .layer video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; background: #000; border: 0; }
+  video::-webkit-media-controls { display: none !important; }
+
+  /* 콘텐츠가 없거나 모두 실패했을 때 보이는 기본 화면 */
+  #welcome { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    background: linear-gradient(160deg, #e8effa, #ffffff); color: #23477c; font-family: sans-serif; }
+  #welcome .en { font-size: 2.2vmin; letter-spacing: .3em; color: #6f84a6; }
+  #welcome .ko { font-size: 6vmin; font-weight: bold; margin: 3vmin 0; }
+
+  #pause { position: absolute; right: 4%; top: 3%; z-index: 9; padding: 12px 22px; border-radius: 8px;
+    background: rgba(0,0,0,.6); color: #fff; font: 20px sans-serif; }
+  [hidden] { display: none !important; }
+</style>
+<!-- 삼성 Tizen 전용 API (TV 앱으로 설치했을 때만 로드됨, 일반 브라우저에서는 무시) -->
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+<div id="stage">
+  <div id="welcome"><div class="en">HALLELUJAH CHURCH</div><div class="ko" id="welcomeTitle">환영합니다</div><div class="en" id="welcomeSub">WELCOME</div></div>
+  <div class="layer" id="layerA"></div>
+  <div class="layer" id="layerB"></div>
+  <div id="pause" hidden>일시정지</div>
+</div>
+<script src="firebase-config.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ===== 1. 설정 ===== */
+  var FORCE_CHANNEL = '';                 // Tizen 앱 빌드 시 build.sh가 'main' 또는 'prayer'로 채움
+  var POLL_MS = 30000;                    // 재생목록 확인 주기
+  var LOAD_TIMEOUT_MS = 20000;            // 한 장 로딩 제한 시간
+  var STALL_MS = 20000;                   // 영상이 멈춰 있으면 건너뛰는 시간
+  var FADE_MS = 800;
+  var DEFAULT_SEC = 7;
+
+  var CHANNEL = FORCE_CHANNEL || (/[?&]channel=prayer(&|$)/.test(location.search) ? 'prayer' : 'main');
+  var CFG = window.SIGNAGE_FIREBASE || {};
+  var CLOUD = !!(CFG.projectId && CFG.apiKey);
+  var BASE = CLOUD ? 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(CFG.projectId) + '/databases/(default)/documents/' : '';
+  var FALLBACK_FILE = CHANNEL === 'prayer' ? 'prayer-playlist.json' : 'playlist.json';
+  var CACHE_KEY = 'signage-playlist-' + CHANNEL;
+
+  function $(id) { return document.getElementById(id); }
+  var stage = $('stage'), layers = [$('layerA'), $('layerB')], pauseBox = $('pause');
+  if (CHANNEL === 'prayer') { $('welcomeTitle').textContent = '중보기도팀'; $('welcomeSub').textContent = 'INTERCESSORY PRAYER'; }
+
+  /* ===== 2. 상태 ===== */
+  var rotation = 90, slides = [], signature = '', pos = -1;
+  var active = null, seq = 0, paused = false, fails = 0;
+  var tImage = null, tLoad = null, tRetry = null, tStall = null;
+  var remain = 0, startedAt = 0;
+  var mediaCache = {};                    // 사진 id -> data URL (메모리 캐시)
+  var missing = {};                       // 지워진 사진 id (반복 요청 방지)
+
+  /* ===== 3. 화면 회전 ===== */
+  function resize() {
+    var portrait = rotation === 90 || rotation === 270;
+    stage.style.width = (portrait ? innerHeight : innerWidth) + 'px';
+    stage.style.height = (portrait ? innerWidth : innerHeight) + 'px';
+    stage.style.transform = 'translate(-50%,-50%) rotate(' + rotation + 'deg)';
+  }
+
+  /* ===== 4. 삼성 TV 화면보호기 끄기 ===== */
+  function screenSaverOff() {
+    try {
+      if (window.webapis && webapis.appcommon) {
+        webapis.appcommon.setScreenSaver(webapis.appcommon.AppCommonScreenSaverState.SCREEN_SAVER_OFF, function () {}, function () {});
+      }
+    } catch (e) {}
+  }
+  function registerKeys() {
+    try {
+      if (window.tizen && tizen.tvinputdevice) {
+        ['MediaPlayPause', 'MediaPlay', 'MediaPause'].forEach(function (k) { try { tizen.tvinputdevice.registerKey(k); } catch (e) {} });
+      }
+    } catch (e) {}
+  }
+
+  /* ===== 5. 네트워크 도우미 ===== */
+  function get(url, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.timeout = 15000;
+    x.onload = function () { cb(x.status, x.responseText); };
+    x.onerror = x.ontimeout = function () { cb(0, ''); };
+    try { x.send(); } catch (e) { cb(0, ''); }
+  }
+  // Firestore REST 값 -> 일반 JS 값
+  function unpack(v) {
+    if (!v) return null;
+    if (v.stringValue !== undefined) return v.stringValue;
+    if (v.integerValue !== undefined) return Number(v.integerValue);
+    if (v.doubleValue !== undefined) return v.doubleValue;
+    if (v.booleanValue !== undefined) return v.booleanValue;
+    if (v.arrayValue) return (v.arrayValue.values || []).map(unpack);
+    if (v.mapValue) { var o = {}, f = v.mapValue.fields || {}; for (var k in f) o[k] = unpack(f[k]); return o; }
+    return null;
+  }
+  // Firestore에 저장된 사진 한 장 가져오기
+  function loadMedia(id, cb) {
+    if (mediaCache[id]) { cb(mediaCache[id]); return; }
+    if (missing[id]) { cb(null); return; }
+    get(BASE + 'media/' + encodeURIComponent(id) + '?mask.fieldPaths=data&key=' + encodeURIComponent(CFG.apiKey), function (s, t) {
+      var url = null;
+      try { if (s === 200) url = unpack(JSON.parse(t).fields.data); } catch (e) {}
+      if (s === 404) missing[id] = 1;
+      if (url) mediaCache[id] = url;
+      cb(url);
+    });
+  }
+
+  /* ===== 6. 재생목록 ===== */
+  function normalize(d) {
+    var out = [];
+    (d && d.slides || []).forEach(function (s) {
+      if (!s || (!s.media && !s.src)) return;
+      out.push({ media: s.media || '', src: s.src || '', type: s.type === 'video' ? 'video' : 'image',
+        duration: Math.max(1, Number(s.duration) || DEFAULT_SEC), start: s.start || '', end: s.end || '' });
+    });
+    return out;
+  }
+  function applyPlaylist(d, fromCache) {
+    if (!d || !Array.isArray(d.slides)) return;
+    var r = Number(d.rotation);
+    var next = normalize(d), rot = [0, 90, 270].indexOf(r) >= 0 ? r : 90;
+    var sig = rot + JSON.stringify(next);
+    if (sig === signature) return;
+    signature = sig;
+    if (!fromCache) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ rotation: rot, slides: next })); } catch (e) {} }
+    rotation = rot; resize();
+    slides = next;
+    // 목록에서 빠진 사진은 메모리에서 정리
+    var keep = {}; slides.forEach(function (s) { if (s.media) keep[s.media] = 1; });
+    for (var k in mediaCache) if (!keep[k]) delete mediaCache[k];
+    missing = {};
+    pos = -1; fails = 0;
+    if (!paused) show(0);
+  }
+  function playable() {
+    var now = Date.now();
+    return slides.filter(function (s) {
+      return (!s.start || Date.parse(s.start) <= now) && (!s.end || Date.parse(s.end) > now);
+    });
+  }
+  function refresh() {
+    if (!CLOUD) { loadFallback(); return; }
+    get(BASE + 'signage/' + CHANNEL + '?key=' + encodeURIComponent(CFG.apiKey), function (s, t) {
+      if (s === 404) { loadFallback(); return; }
+      if (s !== 200) return;                     // 네트워크 오류: 지금 재생 중인 목록 유지
+      try { applyPlaylist(unpack({ mapValue: { fields: JSON.parse(t).fields } })); } catch (e) {}
+    });
+  }
+  function loadFallback() {
+    get(FALLBACK_FILE + '?t=' + Date.now(), function (s, t) { try { if (s === 200) applyPlaylist(JSON.parse(t)); } catch (e) {} });
+  }
+
+  /* ===== 7. 재생 엔진 ===== */
+  function clearTimers() { clearTimeout(tImage); clearTimeout(tLoad); clearTimeout(tRetry); clearInterval(tStall); tImage = tLoad = tRetry = tStall = null; }
+  function empty(layer) {
+    var v = layer.getElementsByTagName('video')[0];
+    if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
+    layer.innerHTML = '';
+    layer.style.opacity = '0';
+    layer.style.zIndex = '1';
+  }
+  function next() { show(pos + 1); }
+  function prev() { show(pos - 1); }
+
+  function show(n) {
+    clearTimers();
+    var token = ++seq;
+    var list = playable();
+    if (!list.length) {                          // 표시할 것이 없으면 기본 화면
+      empty(layers[0]); empty(layers[1]); active = null;
+      tRetry = setTimeout(next, POLL_MS);
+      return;
+    }
+    pos = ((n % list.length) + list.length) % list.length;
+    var item = list[pos];
+    var layer = active === layers[0] ? layers[1] : layers[0];
+    empty(layer);
+    if (active) { var av = active.getElementsByTagName('video')[0]; if (av) av.pause(); }
+    tLoad = setTimeout(function () { fail(token, layer); }, LOAD_TIMEOUT_MS);
+
+    if (item.type === 'image' && item.media) {
+      if (!CLOUD) { fail(token, layer); return; }
+      loadMedia(item.media, function (url) {
+        if (token !== seq) return;
+        if (!url) { fail(token, layer); return; }
+        putImage(url, item, layer, token);
+      });
+    } else if (item.type === 'image') {
+      putImage(item.src, item, layer, token);
+    } else {
+      putVideo(item, layer, token);
+    }
+  }
+  function putImage(url, item, layer, token) {
+    var img = document.createElement('img');
+    img.onload = function () { reveal(layer, item, token); };
+    img.onerror = function () { fail(token, layer); };
+    layer.appendChild(img);
+    img.src = url;
+  }
+  function putVideo(item, layer, token) {
+    var v = document.createElement('video');
+    v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto';
+    v.onerror = function () { fail(token, layer); };
+    v.onloadeddata = function () {
+      v.onloadeddata = null;
+      if (paused) { reveal(layer, item, token); return; }
+      try { var p = v.play(); if (p && p.catch) p.catch(function () { fail(token, layer); }); } catch (e) { fail(token, layer); }
+    };
+    v.onplaying = function () { v.onplaying = null; reveal(layer, item, token); };
+    v.onended = function () { if (token === seq && !paused) next(); };
+    layer.appendChild(v);
+    v.src = item.src;
+  }
+  function reveal(layer, item, token) {
+    if (token !== seq) return;
+    clearTimeout(tLoad);
+    fails = 0;
+    var old = active;
+    active = layer;
+    layer.style.zIndex = '3';
+    void layer.offsetWidth;                      // 스타일 반영 후 페이드 시작
+    layer.style.opacity = '1';
+    if (old && old !== layer) {
+      old.style.zIndex = '2';
+      setTimeout(function () { if (old !== active) empty(old); layer.style.zIndex = '2'; }, FADE_MS + 50);
+    }
+    if (item.type === 'image') {
+      scheduleImage(item.duration * 1000);
+      preloadNext();
+    } else {
+      watchVideo(layer.getElementsByTagName('video')[0], token);
+    }
+  }
+  function scheduleImage(ms) {
+    clearTimeout(tImage);
+    remain = ms;
+    if (paused) return;
+    startedAt = Date.now();
+    tImage = setTimeout(next, ms);
+  }
+  function watchVideo(v, token) {
+    var last = -1, stamp = Date.now();
+    tStall = setInterval(function () {
+      if (token !== seq) return;
+      if (paused || v.currentTime !== last) { last = v.currentTime; stamp = Date.now(); }
+      else if (Date.now() - stamp > STALL_MS) fail(token, active);
+    }, 2000);
+  }
+  function preloadNext() {                       // 다음 사진을 미리 받아 두어 전환을 매끄럽게
+    var list = playable();
+    if (list.length < 2 || !CLOUD) return;
+    var n = list[(pos + 1) % list.length];
+    if (n.media && !mediaCache[n.media]) loadMedia(n.media, function () {});
+  }
+  function fail(token, layer) {
+    if (token !== seq) return;
+    seq++;
+    clearTimers();
+    if (layer && layer !== active) empty(layer);
+    if (layer && layer === active) { empty(layer); active = null; }
+    fails++;
+    var count = playable().length;
+    if (fails >= Math.max(1, count)) {           // 전부 실패: 기본 화면으로 두고 잠시 후 재시도
+      fails = 0;
+      if (active) { empty(active); active = null; }
+      tRetry = setTimeout(next, 10000);
+    } else {
+      tRetry = setTimeout(next, 500);
+    }
+  }
+
+  /* ===== 8. 일시정지 / 리모컨 ===== */
+  function setPaused(p) {
+    if (p === paused) return;
+    paused = p;
+    pauseBox.hidden = !paused;
+    var v = active && active.getElementsByTagName('video')[0];
+    if (paused) {
+      if (tImage) { remain = Math.max(0, remain - (Date.now() - startedAt)); clearTimeout(tImage); tImage = null; }
+      if (v) v.pause();
+    } else {
+      screenSaverOff();
+      if (!active || tRetry) next();
+      else if (v) { if (v.ended) next(); else { try { var r = v.play(); if (r && r.catch) r.catch(next); } catch (e) { next(); } } }
+      else scheduleImage(remain);
+    }
+  }
+  function fullscreen() {
+    var e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen;
+    if (f) { try { var p = f.call(e); if (p && p.catch) p.catch(function () {}); } catch (err) {} }
+  }
+  document.addEventListener('keydown', function (e) {
+    switch (e.keyCode) {
+      case 37: e.preventDefault(); prev(); break;                 // ◀ 이전
+      case 39: e.preventDefault(); next(); break;                 // ▶ 다음
+      case 13: case 10252: e.preventDefault(); setPaused(!paused); break; // 확인 / 재생·정지
+      case 415: e.preventDefault(); setPaused(false); break;      // 재생
+      case 19: e.preventDefault(); setPaused(true); break;        // 일시정지
+      case 70: fullscreen(); break;                               // F: 브라우저 전체화면
+    }
+  });
+  document.addEventListener('click', fullscreen);
+  window.addEventListener('resize', resize);
+  document.addEventListener('fullscreenchange', resize);
+  document.addEventListener('webkitfullscreenchange', resize);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { resize(); screenSaverOff(); refresh(); if (!paused) show(Math.max(pos, 0)); }
+  });
+  window.addEventListener('online', refresh);
+
+  /* ===== 9. 시작 ===== */
+  resize();
+  screenSaverOff();
+  registerKeys();
+  try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c) applyPlaylist(c, true); } catch (e) {}
+  refresh();
+  setInterval(refresh, POLL_MS);
+  setInterval(screenSaverOff, 60000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Samsung Tizen TV(6.0 이상)용 Signage Studio 플레이어 패키지 설정 -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://shepherdsdesk.github.io/PortraitSignage" version="1.0.0" viewmodes="maximized">
+  <tizen:application id="HccSign001.PortraitSignage" package="HccSign001" required_version="6.0"/>
+  <name>Signage Studio</name>
+  <description>할렐루야교회 세로형 홍보 TV 플레이어</description>
+  <content src="index.html"/>
+  <tizen:profile name="tv-samsung"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+
+  <!-- 재생목록(Firestore)과 외부 MP4 주소 접근 허용 -->
+  <access origin="*" subdomains="true"/>
+  <tizen:allow-navigation>*</tizen:allow-navigation>
+
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+
+  <!-- TV 운영체제는 가로 그대로, 화면 회전은 앱(CSS)이 처리 -->
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable"
+                 encryption="disable" install-location="internal-only" hwkey-event="enable"
+                 pointing-device-support="disable"/>
+</widget>
