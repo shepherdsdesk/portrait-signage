@@ -1,20 +1,55 @@
-# Signage Studio 3.2
-할렐루야교회 홍보 및 중보기도팀 전용 채널.
+# Signage Studio 4.0 (무료 버전)
+할렐루야교회 세로형 홍보 TV · 중보기도팀 TV
+
+사진은 관리자 화면에서 TV 크기로 자동으로 줄인 뒤 **Firestore에 직접 저장**합니다.
+Firebase Storage와 Blaze(유료) 요금제가 필요 없고, **무료 Spark 요금제**로 운영할 수 있습니다.
 
 ## 접속 주소
-- 교회 홍보 TV: https://shepherdsdesk.github.io/portrait-signage/
-- 교회 홍보 관리자: https://shepherdsdesk.github.io/portrait-signage/admin.html
-- 중보기도팀 TV: https://shepherdsdesk.github.io/portrait-signage/?channel=prayer
-- 중보기도팀 관리자: https://shepherdsdesk.github.io/portrait-signage/admin.html?channel=prayer
+| 용도 | 주소 |
+|---|---|
+| 교회 홍보 TV | https://shepherdsdesk.github.io/portrait-signage/ |
+| 중보기도팀 TV | https://shepherdsdesk.github.io/portrait-signage/?channel=prayer |
+| 관리자 | https://shepherdsdesk.github.io/portrait-signage/admin.html |
 
-## 최초 설정
-1. 전용 Firebase 프로젝트를 생성하고 웹 앱을 등록합니다. 공개 웹 설정값을 firebase-config.js에 입력합니다. 비밀키는 입력하지 않습니다.
-2. Authentication 이메일/비밀번호 인증을 활성화합니다. 콘솔에서 sejin@signage.example, sangyeol@signage.example 계정을 각각 고유한 비밀번호로 생성합니다. 실제 메일 주소가 아닌 내부 로그인 식별자입니다.
-3. Firestore 기본 데이터베이스를 생성하고 firestore.rules를 게시합니다. admins 컬렉션에서 각 최종관리자의 Auth UID를 문서 ID로 만들고 role: owner, name: 해당 이름, channel: both, loginId: sejin 또는 sangyeol 값을 설정합니다. 계정과 UID 문서가 모두 필요합니다.
-4. Storage 활성화 후 storage.rules를 게시하고 교차 서비스 권한 요청을 승인합니다. 결제 플랜 및 예산을 확인합니다.
-5. 필요한 경우 Authentication 승인 도메인에 shepherdsdesk.github.io를 추가합니다.
-6. 최종관리자는 sejin 또는 sangyeol 아이디와 자신의 비밀번호로 로그인합니다. 관리자 추가 버튼으로 이름, 아이디, 초기 비밀번호, 담당 채널을 지정합니다. 일반 관리자는 관리자 추가를 할 수 없습니다. 권한 회수는 콘솔에서 admins 문서 삭제 및 계정 비활성화로 수행합니다.
-7. 두 채널에서 각각 로그인, 업로드, 저장, TV 반영과 권한 분리를 테스트합니다.
+## 처음 한 번만 할 일 (Firebase 콘솔, hcc-signage 프로젝트)
+1. **Firestore Database → 규칙** 탭에 이 저장소의 `firestore.rules` 내용을 전부 붙여 넣고 **게시**합니다.
+2. **Authentication**에서 최종관리자 계정(`sejin@signage.example` 등)이 있는지 확인합니다.
+3. **Firestore → admins** 컬렉션에 각 최종관리자의 UID를 문서 ID로 하는 문서를 만듭니다.
+   필드: `role: owner`, `name: 이름`, `channel: both`, `loginId: sejin`
+4. Storage는 켜지 않아도 됩니다.
 
-## 주의
-Firebase 실제 프로젝트 연결 및 규칙 게시, 최초 계정 발급은 아직 필요합니다. 공개 TV를 위한 읽기 권한이므로 개인정보, 개인 기도제목, 질병 정보는 등록하지 않습니다. 재생목록에서 삭제해도 Storage 파일은 남습니다. 동시 편집은 마지막 저장 우선입니다. 파일당 50MB, 최대 100개. TV는 30초 주기로 확인합니다. 실제 기기 테스트 필요. Firebase 미연결 시 채널별 기본 화면 표시.
+## 사용 방법
+1. 관리자 화면에 로그인합니다. 아이디만 입력해도 되고, 이메일 전체를 입력해도 됩니다.
+2. 위쪽 탭에서 **교회 홍보** 또는 **중보기도팀**을 고릅니다.
+3. 사진을 끌어다 놓거나 눌러서 고르면 자동으로 줄여서 올리고, 바로 저장합니다.
+4. 순서 변경(◀ ▶), 보여 줄 시간, 예약 시작·종료, 삭제도 바꾸는 즉시 자동 저장됩니다.
+5. TV는 30초마다 재생목록을 확인해서 반영합니다.
+
+## TV 리모컨
+- ◀ ▶ : 이전·다음
+- 확인 : 일시정지·재생
+- (PC 브라우저) F 키 또는 화면 클릭 : 전체화면
+
+## TV에서 띄우는 방법
+### 방법 1. TV 웹 브라우저 (가장 간단)
+TV 인터넷 브라우저에서 TV 주소를 열고 전체화면으로 둡니다.
+
+### 방법 2. Tizen 앱으로 설치 (화면보호기 자동 끄기, 커서 숨김 완전 지원)
+Tizen Studio(TV Extension, Samsung Certificate Extension)를 설치하고 Samsung TV 인증서를 만듭니다.
+TV에서 개발자 모드를 켜고(앱 화면에서 리모컨으로 12345 입력) Mac IP를 등록한 뒤 다음을 실행합니다.
+```sh
+export PATH="$PATH:$HOME/tizen-studio/tools:$HOME/tizen-studio/tools/ide/bin"
+sdb connect <TV IP>:26101
+cd tizen
+./build.sh main SignageCert      # 중보기도팀 TV는 prayer
+tizen install -n "<생성된 파일>.wgt" -- "$PWD/app/.buildResult"
+```
+앱은 재생 엔진만 TV에 설치하고, 사진과 재생목록은 인터넷에서 가져옵니다. 그래서 콘텐츠를 바꿀 때 앱을 다시 설치할 필요가 없습니다.
+BE43FX-H 같은 비즈니스 TV는 펌웨어에 따라 개발자 모드가 막혀 있을 수 있으니, 이때는 방법 1을 쓰세요.
+
+## 무료 한도와 제한
+- Firestore 무료 저장 공간은 1GB(사진 약 2,000장)이고, 재생목록은 채널마다 최대 100장입니다.
+- 사진 한 장은 긴 변 최대 1920px의 JPEG로 저장됩니다(약 0.2~0.7MB).
+- 재생목록에서 삭제한 사진은 데이터베이스에서도 함께 지워집니다.
+- 영상은 직접 올릴 수 없습니다. 인터넷에 공개된 MP4 주소(https)로 추가하세요.
+- TV가 공개로 읽는 자료입니다. 개인 기도제목, 이름, 건강 정보는 올리지 마세요.
