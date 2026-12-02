@@ -1,0 +1,10 @@
+{
+  "rotation": 90,
+  "slides": [
+    {
+      "type": "image",
+      "src": "assets/prayer.svg",
+      "duration": 7
+    }
+  ]
+}
