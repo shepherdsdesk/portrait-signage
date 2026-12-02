@@ -1,8 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  function admin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
-  match /admins/{uid} { allow get: if request.auth != null && request.auth.uid == uid; allow list, write: if false; }
-  match /signage/main { allow read: if true; allow create, update: if admin() && request.resource.data.keys().hasOnly(['rotation','slides','updatedAt']) && request.resource.data.rotation in [0,90,270] && request.resource.data.slides is list && request.resource.data.slides.size() <= 100; allow delete: if false; }
+  function signed() { return request.auth != null; }
+  function profile() { return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data; }
+  function registered() { return signed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+  function owner() { return registered() && profile().role == 'owner'; }
+  function editor(channel) { return registered() && (owner() || (profile().role == 'editor' && profile().channel in ['both',channel])); }
+  match /admins/{uid} {
+   allow get: if signed() && (request.auth.uid == uid || owner());
+   allow list: if owner();
+   allow create: if owner() && request.resource.data.keys().hasOnly(['role','name','channel','loginId']) && request.resource.data.role == 'editor' && request.resource.data.channel in ['main','prayer','both'] && request.resource.data.name is string && request.resource.data.loginId is string;
+   allow update, delete: if false;
+  }
+  match /signage/{channel} {
+   allow read: if channel in ['main','prayer'];
+   allow create, update: if channel in ['main','prayer'] && editor(channel) && request.resource.data.keys().hasOnly(['rotation','slides','updatedAt']) && request.resource.data.rotation in [0,90,270] && request.resource.data.slides is list && request.resource.data.slides.size() <= 100;
+   allow delete: if false;
+  }
  }
 }
