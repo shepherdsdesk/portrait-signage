@@ -1,15 +1,17 @@
-# Signage Studio 2.0
-
+# Signage Studio 3.0
 할렐루야교회 세로형 디지털 사이니지.
 
-## 배포
-Settings → Pages → Deploy from a branch → main → /(root) → Save.
+## 최초 Firebase 설정
+1. https://console.firebase.google.com/ 에서 전용 프로젝트를 생성합니다.
+2. 웹 앱을 등록하고 공개 클라이언트 설정 객체(apiKey, authDomain, projectId, storageBucket, appId)를 firebase-config.js의 window.SIGNAGE_FIREBASE에 입력합니다. 서비스 계정 키는 절대 넣지 마세요.
+3. Authentication에서 이메일/비밀번호 로그인을 활성화합니다. Users에서 sejin@signage.example 및 sangyeol@signage.example 계정을 각각 강력한 고유 비밀번호로 생성합니다. 이 주소들은 내부 로그인 식별자이며 실제 메일 주소가 아닙니다. 비밀번호 재설정 메일은 수신할 수 없으므로 콘솔에서 관리합니다.
+4. Firestore 기본 데이터베이스를 생성하고 firestore.rules의 내용을 콘솔 Rules에 게시합니다. admins 컬렉션에 각 계정 UID를 문서 ID로 하는 문서(예: enabled: true)를 생성합니다. 문서 존재 여부가 권한 기준이며 권한 회수 시 해당 문서를 삭제합니다.
+5. Storage를 활성화하고 storage.rules를 게시합니다. Firestore 교차 서비스 권한 설정 요청을 승인합니다. Storage 결제 플랜 및 예산을 확인합니다.
+6. 필요한 경우 Authentication 승인 도메인에 shepherdsdesk.github.io를 추가합니다.
+7. GitHub Pages 배포 후 관리자 로그인, 이미지 업로드, TV에 적용하기, 실제 TV 반영 순으로 검증합니다.
 
+## 운영 주소
 - TV: https://shepherdsdesk.github.io/portrait-signage/
 - 관리자: https://shepherdsdesk.github.io/portrait-signage/admin.html
 
-## 관리
-GitHub fine-grained personal access token을 생성하고 이 저장소에만 Contents read/write 권한을 부여합니다. 관리자 화면에서 토큰을 입력하고 연결 확인을 누릅니다. JPG/PNG/MP4 파일(각 20MB 이하) 또는 공개 HTTPS 미디어 주소를 추가하고, 순서 및 시간을 조정한 뒤 TV에 적용하기를 누릅니다. 토큰은 저장하지 않습니다. 공개 저장소이므로 개인정보 자료를 올리지 마세요. 목록에서 삭제해도 저장소 파일은 남습니다. 각 관리자에게 별도의 GitHub 권한과 토큰이 필요합니다. Firebase 및 별도 로그인은 아직 연동하지 않았습니다.
-
-## TV
-90/270도 세로 회전, 0도 가로. Enter 첫 입력 또는 F 키로 전체 화면 시도, 이후 Enter 재생/정지, 좌우 방향키로 이동. 브라우저 자체의 전체 화면 정책을 따릅니다. 30초마다 목록을 조회하며 Pages 배포 지연이 있을 수 있습니다. 네트워크 실패 시 마지막 메모리 내 목록을 유지합니다. 실제 TV 호환성은 테스트가 필요합니다.
+Firebase 설정 전에는 관리자 로그인 불가, TV는 기존 playlist.json을 사용합니다. 연결 후에도 공개 홍보 콘텐츠만 등록하세요. 미디어는 공개 읽기이며, 목록에서 삭제해도 Storage 파일은 남습니다. 파일당 50MB, 목록 최대 100개. TV는 30초 간격 REST 조회 방식이며 실제 기기 테스트 필요. 동시 편집은 마지막 저장이 우선합니다. Firebase 설정 및 계정 생성은 아직 완료되지 않았습니다.
