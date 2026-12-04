@@ -96,7 +96,7 @@
 <link rel="stylesheet" href="atlas.css?v=paper2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="skins.css?v=1">
+<link rel="stylesheet" href="skins.css?v=2">
 </head>
 <body>
 <div id="stage"><canvas id="skinStars"></canvas><header id="mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="skinLogo" id="mLogo"></span><span id="mTitle">사역 보드</span><i class="mrule r1"></i><span class="mcell" id="mTime"></span><span class="mcell" id="mWeather"></span><span class="mcell" id="mDate"></span><i class="mrule r2"></i><span class="mcell" id="mState"></span><button type="button" id="arrangeToggle">배치 편집</button></header><div id="boardTools" hidden><span id="boardNotice" role="status"></span><button data-style>균등 배치로</button><button data-reset>기본 배치</button></div>
@@ -299,7 +299,7 @@ function placeStage() {
 function layout() {
   const S = placeStage();
   const mb = { width: $('mini').offsetWidth, height: $('mini').offsetHeight };
-  let w = mb.width, h = w / RATIO; if (h > mb.height) { h = mb.height; w = h * RATIO; }
+  let w = mb.width, h = w / RATIO; if (!skin && h > mb.height) { h = mb.height; w = h * RATIO; }
   w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h));
   mini = { paper: fitCanvas($('miniPaper'), w, h), ink: fitCanvas($('miniInk'), w, h) };
   for (const c of [$('miniPaper'), $('miniInk')]) { c.style.left = Math.floor((mb.width - w) / 2) + 'px'; c.style.top = '0px'; }
