@@ -28,3 +28,41 @@
 @media(prefers-reduced-motion:no-preference){.fresh{animation:pin .42s ease-out}@keyframes pin{from{opacity:.1;transform:translateY(-.35em)}to{opacity:1;transform:none}}}
 #heroInk[hidden]{display:none}#grid #week{grid-template-rows:repeat(5,minmax(0,1fr))}#week .day{grid-template-columns:33% 1fr}
 #grid .stickyPanel .paper:only-child{grid-column:span 2}
+
+/* The upper strip gives the writing surfaces the remaining height. */
+#stage #grid,#stage.portrait #grid{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.45fr);
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"overview overview overview" "lists notes pencil";
+}
+#overview{grid-area:overview;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(1.6 * var(--u))}
+#overview.compact{grid-template-columns:minmax(0,1fr)}
+#overview #hero{grid-column:auto;padding-block:calc(1.8 * var(--u))}
+#hero h1{font-size:calc(3.6 * var(--u))}
+#hero .title{margin-bottom:.3em}
+#overview .clock{display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:calc(1.7 * var(--u));padding-block:calc(1.4 * var(--u))}
+#overview .clock #time{font-size:calc(5.8 * var(--u));font-weight:500}
+#overview #date,#overview #motto,#overview #focus{margin:0}
+#overview #motto:empty{display:none}
+#overview .calendar{color:var(--sub)}
+#officeState{font-size:calc(1.8 * var(--u));color:var(--muted)}
+#overview #weather{border:0;padding:0;margin:0 0 0 auto;align-items:center}
+#overview #focus{min-width:calc(14 * var(--u))}
+#lists{grid-area:lists;display:flex;flex-direction:column;gap:calc(1.4 * var(--u));min-height:0}
+#lists>.panel{flex:1 1 0}
+#grid .stickyPanel,#stage.portrait #grid .stickyPanel{grid-area:notes}
+#grid .pencilPanel{grid-area:pencil}
+#grid .title{font-size:calc(2.45 * var(--u));font-weight:650;letter-spacing:-.025em;color:var(--text)}
+#grid .title b{font-size:.8em;font-weight:500;color:var(--muted)}
+#grid .taskLine,#week .day .ev{font-size:calc(2.7 * var(--u));line-height:1.45}
+#grid .stickyPanel #notes{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;grid-auto-rows:auto}
+#grid .stickyPanel .paper{font-size:calc(2.6 * var(--u));min-height:calc(9 * var(--u));max-height:calc(23 * var(--u))}
+#grid .paper img{max-height:calc(14 * var(--u))}
+#grid .stickyPanel #notes>.empty{grid-column:1/-1;color:var(--muted)}
+#grid [hidden],#pair[hidden]{display:none!important}
+#pair{position:absolute;inset:0;z-index:6;margin:0;flex-direction:column;justify-content:center;background:var(--panel);gap:calc(3 * var(--u))}
+#pair #qr{width:calc(33 * var(--u));height:calc(33 * var(--u));padding:calc(2 * var(--u))}
+#pairText{text-align:center;color:var(--text);font-size:calc(2.8 * var(--u))}
+#stage.portrait #grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,.95fr) minmax(0,1.15fr);grid-template-areas:"overview overview" "lists pencil" "notes notes"}
+#stage.portrait .stickyPanel #notes{grid-template-columns:repeat(2,minmax(0,1fr))}
+#stage.portrait .clock #range{font-size:calc(1.6 * var(--u))}

@@ -47,6 +47,8 @@ export function initEditor({key,getDash,change,msg}) {
     }
     box.append(button('떼기',()=>modify(remove)));wrap.append(box);return wrap;
   }
+  bind('pairShow',()=>change(d=>{d.pairUntil=Date.now()+120000}));
+  bind('pairHide',()=>change(d=>{d.pairUntil=0}));
   bind('frameClear',()=>change(d=>{d.frame='';d.slot='dday'}));
   $('slotChoice').onchange=()=>change(d=>{d.slot=$('slotChoice').value}).catch(e=>msg(e.message));
   $('frameUpload').onchange=async e=>{

@@ -92,27 +92,23 @@
   #night .d { font-size: calc(2.4 * var(--u)); margin-top: calc(1 * var(--u)); color: #4a4a4a; }
   #status { position: absolute; right: calc(2 * var(--u)); bottom: calc(.6 * var(--u)); font-size: calc(1.3 * var(--u)); color: var(--muted); }
 </style>
-<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="studio.css?v=layout3">
 </head>
 <body>
 <div id="stage">
   <div id="grid">
-    <section id="hero" class="panel"><div class="title"><b id="heroLabel"></b><span id="officeState"></span></div><h1 id="heroTitle"></h1><img id="heroInk" class="inkThumb" style="max-height:32%;align-self:flex-start" hidden alt="일정 손글씨"><div id="heroDetail"></div></section>
-    <section class="panel clock">
+<header id="overview"><section id="hero" class="panel"><div class="title"><b id="heroLabel"></b></div><h1 id="heroTitle"></h1><img id="heroInk" class="inkThumb" style="max-height:32%;align-self:flex-start" hidden alt="일정 손글씨"><div id="heroDetail"></div></section><section class="panel clock">
       <div id="time">--:--</div>
-      <div id="date"></div>
+      <div class="calendar"><div id="date"></div><span id="officeState"></span></div>
       <div id="motto"></div>
       <div id="focus" hidden><div class="lbl"><span>집중 시간</span><span id="focusLeft"></span></div><div class="bar"><i id="focusBar"></i></div></div>
       <div id="weather"><div id="temp">--°</div><div><div id="sky">날씨 불러오는 중</div><div id="range"></div></div></div>
-    </section>
-    <section class="panel"><div class="title">사역 시간표 <b id="weekLabel"></b></div><div id="week"></div></section>
-    <section class="panel stickyPanel"><div class="title">포스트잇 <b id="noteCount"></b></div><div id="notes"></div></section>
-    <section class="panel"><div class="title" id="slotLabel">D-DAY</div><img id="frame" alt="선택한 사진" hidden style="min-height:0;width:100%;flex:1;object-fit:contain"><div id="ddays"></div></section>
-    <section class="panel"><div class="title">업무 보드</div><div id="tasks"></div></section>
-    <section class="panel"><div class="title">펜슬 메모 <b id="miniPage"></b></div><div id="mini"><canvas id="miniPaper"></canvas><canvas id="miniInk"></canvas></div>
-      <div id="pair"><div id="qr"></div><div id="pairText">아이패드 카메라로 QR을 찍으면<br>펜슬 메모가 연결됩니다</div></div></section>
-  </div>
-  <section id="special" hidden><span id="specialLabel"></span><h1 id="specialTitle"></h1><p id="specialBody"></p><div id="noteWall" hidden></div></section>
+    </section></header>
+<div id="lists"><section class="panel"><div class="title">오늘 할 일</div><div id="tasks"></div></section><section class="panel" id="schedulePanel"><div class="title">사역 시간표 <b id="weekLabel"></b></div><div id="week"></div></section><section class="panel" id="eventPanel"><div class="title" id="slotLabel">D-DAY</div><img id="frame" alt="선택한 사진" hidden style="min-height:0;width:100%;flex:1;object-fit:contain"><div id="ddays"></div></section></div>
+<section class="panel stickyPanel"><div class="title">포스트잇 <b id="noteCount"></b></div><div id="notes"></div></section><section class="panel pencilPanel"><div class="title">펜슬 메모 <b id="miniPage"></b></div><div id="mini"><canvas id="miniPaper"></canvas><canvas id="miniInk"></canvas></div>
+      </section>
+</div>
+<div id="pair" hidden><div id="qr"></div><div id="pairText">아이패드 카메라로 QR을 찍으면<br>펜슬 메모가 연결됩니다</div></div>  <section id="special" hidden><span id="specialLabel"></span><h1 id="specialTitle"></h1><p id="specialBody"></p><div id="noteWall" hidden></div></section>
   <div class="layer" id="full"><div class="box" id="fullBox"><div class="tag" id="fullTag">펜슬 메모</div><canvas id="fullPaper"></canvas><canvas id="fullInk"></canvas></div></div>
   <div class="layer" id="banner"><div id="bannerText"></div></div>
   <div class="layer" id="night"><div class="t" id="nightTime"></div><div class="d" id="nightDate"></div></div>
@@ -153,6 +149,7 @@ function tick() {
   const minute=Math.floor(Date.now()/60000);
   if(minute!==lastMinute){lastMinute=minute;drawStudio();}
   const d = new Date();
+  $('pair').hidden = !(Number(dash.pairUntil) > d.getTime());
   const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   $('time').textContent = hm;
   $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
@@ -188,6 +185,7 @@ const STATE_COLOR = { '사무실': '#5cc489', '외근': '#f0b45c', '심방': '#6
 function renderDash() {
   $('motto').textContent = dash.motto || '';
   const today=dayKey(new Date()),list=[...(dash.events||[]),...cal.events].filter(e=>e.date>=today).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  $('schedulePanel').hidden = list.length === 0;
   $('weekLabel').textContent=list.filter(e=>e.date===today).length+'건 · 오늘';
   $('week').replaceChildren(...(list.length?list.slice(0,5).map(e=>{
     const r=el('div','day'+(e.date===today?' today':''));r.append(el('div','d',(e.date===today?'오늘':e.date.slice(5))+' '+(e.time||'종일')),el('div','ev',e.title));return r;
@@ -195,6 +193,7 @@ function renderDash() {
   drawStudio();
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const dd = [...(dash.ddays || []), ...cal.ddays].filter(d => new Date(d.date + 'T00:00:00') >= t0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+  $('eventPanel').hidden = !dd.length && !(dash.slot === 'photo' && dash.frame);
   $('ddays').replaceChildren(...(dd.length ? dd.map(d => {
     const r = el('div', 'dd'), txt = ddayText(d.date);
     r.append(el('div', 'n', d.title), el('div', 'c' + (/^D-(DAY|[0-7])$/.test(txt) ? ' soon' : ''), txt)); return r;
@@ -207,13 +206,15 @@ let knownNotes = new Set();
 function drawStudio(){
   const now=new Date(), today=dayKey(now);
   const events=[...(dash.events||[]),...cal.events];
-  const next=upcoming(events,now);
+  const next=upcoming(events.filter(event => event.date === today),now);
   const jobs=(dash.tasks||[]).filter(t=>t.state!=='done'&&(!t.review||t.review<=today)).sort((a,b)=>Number(b.state==='doing')-Number(a.state==='doing'));
   const weekly=(dash.routines||[]).filter(r=>r.weekday===now.getDay() && r.doneWeek!==weekStart(now));
   const todo=[...jobs,...weekly];
-  $('heroLabel').textContent=next?'다음 일정':'오늘의 업무';
-  $('heroTitle').textContent=next?next.title:todo[0]?.title || dash.motto || '오늘 일정을 모두 마쳤습니다';
-  const ink=(next||todo[0])?.ink; $('heroInk').hidden=!ink;if(ink)$('heroInk').src=ink;
+  $('hero').hidden = !next;
+  $('overview').classList.toggle('compact', !next);
+  $('heroLabel').textContent='다음 일정';
+  $('heroTitle').textContent=next?.title || '';
+  const ink=next?.ink; $('heroInk').hidden=!ink;if(ink)$('heroInk').src=ink;
   const minutes=next?Math.ceil((new Date(next.date+'T'+next.time)-now)/60000):0;
   $('heroDetail').textContent=next ? (next.date===today?'오늘':next.date.slice(5).replace('-','월 ')+'일')+' '+next.time+(minutes>0&&minutes<=180?'　·　'+minutes+'분 후 시작':minutes===0?'　·　지금 시작':'') : '남은 업무 '+todo.length+'건';
   const photo=dash.slot==='photo'&&dash.frame;
@@ -269,13 +270,32 @@ function layout() {
   drawPaper(full.paper.ctx, full.paper.W, full.paper.H);
   renderInk();
 }
+// Magnify a short note within the preview while keeping every stroke in view.
+function fitWrittenArea(ctx, strokes, width, height) {
+  let left=1, right=0, top=1, bottom=0;
+  for (const stroke of strokes) {
+    const points=stroke.points || [];
+    for (let i=0; i+2<points.length; i+=3) {
+      left=Math.min(left,points[i]);right=Math.max(right,points[i]);
+      top=Math.min(top,points[i+1]);bottom=Math.max(bottom,points[i+1]);
+    }
+  }
+  if (right<left) return;
+  const zoom=Math.max(1,Math.min(3,1/(right-left+.12),1/(bottom-top+.12)));
+  const origin=(a,b)=>Math.max(0,Math.min(1-1/zoom,(a+b-1/zoom)/2));
+  ctx.scale(zoom,zoom);
+  ctx.translate(-origin(left,right)*width,-origin(top,bottom)*height);
+}
 function renderInk() {
+  const visibleStrokes=live && live.page===page ? [...list,live] : list;
   for (const v of [mini, full]) {
     if (!v) continue;
     const { ctx, W, H } = v.ink;
     ctx.clearRect(0, 0, W, H);
-    list.forEach(s => drawStroke(ctx, s, W, H));
-    if (live && live.page === page) drawStroke(ctx, live, W, H);
+    ctx.save();
+    if (v===mini) fitWrittenArea(ctx,visibleStrokes,W,H);
+    visibleStrokes.forEach(s => drawStroke(ctx,s,W,H));
+    ctx.restore();
   }
   $('miniPage').textContent = page + ' / ' + PAGES;
   $('fullTag').textContent = '펜슬 메모 · ' + page;
@@ -344,6 +364,7 @@ weather(); setInterval(weather, 15 * 60 * 1000);
 setTimeout(heartbeat, 5000); setInterval(heartbeat, 5 * 60 * 1000);
 setInterval(antiBurn, 10 * 60 * 1000);
 addEventListener('resize', layout);
+if (typeof ResizeObserver === 'function') new ResizeObserver(layout).observe($('mini'));
 </script>
 </body>
 </html>
