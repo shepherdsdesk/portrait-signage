@@ -44,23 +44,20 @@
   'use strict';
 
   /* ===== 1. 설정 ===== */
-  var FORCE_CHANNEL = '';                 // Tizen 앱 빌드 시 build.sh가 'main' 또는 'prayer'로 채움
   var POLL_MS = 30000;                    // 재생목록 확인 주기
   var LOAD_TIMEOUT_MS = 20000;            // 한 장 로딩 제한 시간
   var STALL_MS = 20000;                   // 영상이 멈춰 있으면 건너뛰는 시간
   var FADE_MS = 800;
   var DEFAULT_SEC = 7;
 
-  var CHANNEL = FORCE_CHANNEL || (/[?&]channel=prayer(&|$)/.test(location.search) ? 'prayer' : 'main');
   var CFG = window.SIGNAGE_FIREBASE || {};
   var CLOUD = !!(CFG.projectId && CFG.apiKey);
   var BASE = CLOUD ? 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(CFG.projectId) + '/databases/(default)/documents/' : '';
-  var FALLBACK_FILE = CHANNEL === 'prayer' ? 'prayer-playlist.json' : 'playlist.json';
-  var CACHE_KEY = 'signage-playlist-' + CHANNEL;
+  var FALLBACK_FILE = 'playlist.json';
+  var CACHE_KEY = 'signage-playlist-unified';
 
   function $(id) { return document.getElementById(id); }
   var stage = $('stage'), layers = [$('layerA'), $('layerB')], pauseBox = $('pause');
-  if (CHANNEL === 'prayer') { $('welcomeTitle').textContent = '중보기도팀'; $('welcomeSub').textContent = 'INTERCESSORY PRAYER'; }
 
   /* ===== 2. 상태 ===== */
   var rotation = 90, slides = [], signature = '', pos = -1;
@@ -160,13 +157,37 @@
       return (!s.start || Date.parse(s.start) <= now) && (!s.end || Date.parse(s.end) > now);
     });
   }
+  var refreshing = false;
   function refresh() {
     if (!CLOUD) { loadFallback(); return; }
-    get(BASE + 'signage/' + CHANNEL + '?key=' + encodeURIComponent(CFG.apiKey), function (s, t) {
-      if (s === 404) { loadFallback(); return; }
-      if (s !== 200) return;                     // 네트워크 오류: 지금 재생 중인 목록 유지
-      try { applyPlaylist(unpack({ mapValue: { fields: JSON.parse(t).fields } })); } catch (e) {}
-    });
+    if (refreshing) return;
+    refreshing = true;
+    var database = 'projects/' + encodeURIComponent(CFG.projectId) + '/databases/(default)/documents';
+    var request = new XMLHttpRequest();
+    request.open('POST', BASE.slice(0, -1) + ':batchGet?key=' + encodeURIComponent(CFG.apiKey), true);
+    request.timeout = 15000;
+    request.setRequestHeader('Content-Type', 'application/json');
+    request.onerror = request.ontimeout = function () { refreshing = false; };
+    request.onload = function () {
+      refreshing = false;
+      if (request.status !== 200) return;
+      try {
+        var lists = {};
+        JSON.parse(request.responseText).forEach(function (entry) {
+          if (!entry.found) return;
+          var name = entry.found.name.split('/').pop();
+          lists[name] = unpack({ mapValue: { fields: entry.found.fields } });
+        });
+        if (!lists.main && !lists.prayer) { loadFallback(); return; }
+        applyPlaylist({
+          rotation: (lists.main || lists.prayer).rotation,
+          slides: ((lists.main || {}).slides || []).concat((lists.prayer || {}).slides || [])
+        });
+      } catch (e) {}
+    };
+    try {
+      request.send(JSON.stringify({ documents: [database + '/signage/main', database + '/signage/prayer'] }));
+    } catch (e) { refreshing = false; }
   }
   function loadFallback() {
     get(FALLBACK_FILE + '?t=' + Date.now(), function (s, t) { try { if (s === 200) applyPlaylist(JSON.parse(t)); } catch (e) {} });

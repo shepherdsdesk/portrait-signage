@@ -5,6 +5,11 @@
       "type": "image",
       "src": "assets/welcome.svg",
       "duration": 7
+    },
+    {
+      "type": "image",
+      "src": "assets/prayer.svg",
+      "duration": 7
     }
   ]
 }

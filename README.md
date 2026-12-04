@@ -1,5 +1,5 @@
 # Signage Studio 4.0 (무료 버전)
-할렐루야교회 세로형 홍보 TV · 중보기도팀 TV
+할렐루야교회 홍보와 중보기도팀 콘텐츠를 함께 재생하는 TV
 
 사진은 관리자 화면에서 TV 크기로 자동으로 줄인 뒤 **Firestore에 직접 저장**합니다.
 Firebase Storage와 Blaze(유료) 요금제가 필요 없고, **무료 Spark 요금제**로 운영할 수 있습니다.
@@ -7,8 +7,7 @@ Firebase Storage와 Blaze(유료) 요금제가 필요 없고, **무료 Spark 요
 ## 접속 주소
 | 용도 | 주소 |
 |---|---|
-| 교회 홍보 TV | https://shepherdsdesk.github.io/portrait-signage/ |
-| 중보기도팀 TV | https://shepherdsdesk.github.io/portrait-signage/?channel=prayer |
+| 통합 TV | https://shepherdsdesk.github.io/portrait-signage/ |
 | 관리자 | https://shepherdsdesk.github.io/portrait-signage/admin.html |
 
 ## 처음 한 번만 할 일 (Firebase 콘솔, hcc-signage 프로젝트)
@@ -20,9 +19,9 @@ Firebase Storage와 Blaze(유료) 요금제가 필요 없고, **무료 Spark 요
 
 ## 사용 방법
 1. 관리자 화면에 로그인합니다. 아이디만 입력해도 되고, 이메일 전체를 입력해도 됩니다.
-2. 위쪽 탭에서 **교회 홍보** 또는 **중보기도팀**을 고릅니다.
+2. 기존 교회 홍보와 중보기도팀 항목을 한 목록에서 편집합니다. 두 채널 권한이 있는 관리자가 처음 변경 사항을 저장하면 두 목록이 하나로 저장됩니다.
 3. 사진을 끌어다 놓거나 눌러서 고르면 자동으로 줄여서 올리고, 바로 저장합니다.
-4. 순서 변경(◀ ▶), 보여 줄 시간, 예약 시작·종료, 삭제도 바꾸는 즉시 자동 저장됩니다.
+4. 사진은 기본 7초씩 표시됩니다. 새 사진에 적용할 시간을 지정하거나 **모든 사진에 적용**을 누르세요. 사진 카드마다 1~3,600초로 따로 지정할 수도 있습니다. 순서, 시간, 예약, 삭제는 자동 저장됩니다.
 5. TV는 30초마다 재생목록을 확인해서 반영합니다.
 
 ## TV 리모컨
@@ -41,14 +40,14 @@ TV에서 개발자 모드를 켜고(앱 화면에서 리모컨으로 12345 입�
 export PATH="$PATH:$HOME/tizen-studio/tools:$HOME/tizen-studio/tools/ide/bin"
 sdb connect <TV IP>:26101
 cd tizen
-./build.sh main SignageCert      # 중보기도팀 TV는 prayer
+./build.sh main SignageCert
 tizen install -n "<생성된 파일>.wgt" -- "$PWD/app/.buildResult"
 ```
-앱은 재생 엔진만 TV에 설치하고, 사진과 재생목록은 인터넷에서 가져옵니다. 그래서 콘텐츠를 바꿀 때 앱을 다시 설치할 필요가 없습니다.
+앱은 재생 엔진만 TV에 설치하고, 사진과 재생목록은 인터넷에서 가져옵니다. 그래서 콘텐츠를 바꿀 때 앱을 다시 설치할 필요가 없습니다. 단, 기존 두 채널 버전의 Tizen 앱은 통합 재생을 위해 한 번 업데이트해야 합니다.
 BE43FX-H 같은 비즈니스 TV는 펌웨어에 따라 개발자 모드가 막혀 있을 수 있으니, 이때는 방법 1을 쓰세요.
 
 ## 무료 한도와 제한
-- Firestore 무료 저장 공간은 1GB(사진 약 2,000장)이고, 재생목록은 채널마다 최대 100장입니다.
+- Firestore 무료 저장 공간은 1GB(사진 약 2,000장)이고, 통합 재생목록은 사진과 영상을 합쳐 최대 100개입니다. 여러 사진을 남은 자리만큼 한 번에 선택할 수 있습니다.
 - 사진 한 장은 긴 변 최대 1920px의 JPEG로 저장됩니다(약 0.2~0.7MB).
 - 재생목록에서 삭제한 사진은 데이터베이스에서도 함께 지워집니다.
 - 영상은 직접 올릴 수 없습니다. 인터넷에 공개된 MP4 주소(https)로 추가하세요.

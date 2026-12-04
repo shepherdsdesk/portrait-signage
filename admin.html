@@ -10,9 +10,6 @@
   header { background: #fff; border-bottom: 1px solid #e3e8f0; }
   .bar { max-width: 1120px; margin: auto; padding: 16px 20px; display: flex; align-items: center; gap: 16px; }
   .bar b { font-size: 20px; }
-  .tabs { display: flex; gap: 8px; margin-left: auto; }
-  .tabs a { padding: 8px 16px; border-radius: 10px; color: #3a5a99; text-decoration: none; background: #eef2fa; font-weight: 600; }
-  .tabs a.on { background: #3b62d6; color: #fff; }
   main { max-width: 1120px; margin: auto; padding: 24px 20px; }
   .layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
   .card { background: #fff; border: 1px solid #e3e8f0; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
@@ -46,12 +43,12 @@
   #loginMsg { color: #b04040; min-height: 20px; }
   hr { border: 0; border-top: 1px solid #e3e8f0; margin: 18px 0; }
   [hidden] { display: none !important; }
-  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .bar { flex-wrap: wrap; } .tabs { margin-left: 0; } }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .bar { flex-wrap: wrap; } }
 </style>
 </head>
 <body>
 <header><div class="bar"><b>Signage Studio</b><span class="note" style="margin:0">HALLELUJAH CHURCH</span>
-  <nav class="tabs"><a id="tabMain" href="admin.html">교회 홍보</a><a id="tabPrayer" href="admin.html?channel=prayer">중보기도팀</a></nav></div></header>
+</div></header>
 <main>
   <!-- 로그인 -->
   <div class="card" id="login">
@@ -68,7 +65,7 @@
       <div>
         <div class="card">
           <h2>사진 올리기</h2>
-          <div id="drop">여기를 눌러 사진을 고르거나, 사진을 끌어다 놓으세요<br><span class="note">여러 장 가능 · TV 크기로 자동 축소 · 올리면 바로 TV에 반영</span></div>
+          <div id="drop">여기를 눌러 사진을 고르거나, 사진을 끌어다 놓으세요<br><span class="note">여러 장 가능 · TV 크기로 자동 축소 · 올리면 자동 저장 · 사진과 영상 합계 최대 100개</span></div>
           <input id="files" type="file" accept="image/*" multiple hidden>
           <hr>
           <label for="url">또는 인터넷 주소로 추가 (MP4 영상·이미지 https 주소)</label>
@@ -78,6 +75,9 @@
         </div>
         <div class="card">
           <h2>재생목록 <span id="count"></span></h2>
+          <div class="row"><div><label for="photoSeconds">사진 표시 시간 (초)</label><input id="photoSeconds" type="number" min="1" max="3600" step="1" value="7"></div></div>
+          <div class="row"><button class="sub" id="applyTime">모든 사진에 적용</button></div>
+          <p class="note">새 사진은 위 시간을 사용합니다. 기존 사진은 각각 시간을 바꿀 수 있습니다.</p>
           <div id="grid"></div>
           <p class="note">예약 시작·종료를 비워 두면 항상 재생됩니다. 바꾼 내용은 자동으로 저장되고, TV에는 30초 안에 반영됩니다.</p>
         </div>
@@ -85,7 +85,7 @@
       <aside>
         <div class="card">
           <h2>TV 설정</h2>
-          <p id="status">불러오는 중…</p>
+          <p id="status" role="status">불러오는 중…</p>
           <label for="rotation">화면 방향</label>
           <select id="rotation"><option value="90">세로 (90° 회전)</option><option value="270">세로 (270° 회전)</option><option value="0">가로</option></select>
           <div class="row"><a class="btn" id="tvLink" href="index.html" target="_blank" rel="noopener">TV 화면 열기</a></div>
@@ -101,7 +101,7 @@
             <label for="newId">아이디 (영문·숫자)</label><input id="newId" autocomplete="off">
             <label for="newName">이름</label><input id="newName">
             <label for="newPw">초기 비밀번호 (8자 이상)</label><input id="newPw" type="password" autocomplete="new-password">
-            <label for="newCh">담당 채널</label><select id="newCh"><option value="both">전체</option><option value="main">교회 홍보</option><option value="prayer">중보기도팀</option></select>
+
             <div class="row"><button id="addAdmin">관리자 추가</button></div>
             <p class="note" id="ownerMsg"></p>
           </div>
@@ -114,10 +114,10 @@
 <script type="module">
 import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, collection, getDoc, setDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, collection, getDoc, setDoc, deleteDoc, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
-const channel = new URLSearchParams(location.search).get('channel') === 'prayer' ? 'prayer' : 'main';
+const channel = 'main';
 const config = window.SIGNAGE_FIREBASE;
 const MAX_DATA = 900000;           // Firestore 문서 1MB 한도 안쪽
 const MAX_SLIDES = 100;
@@ -125,8 +125,10 @@ let auth, db, user, profile, owner = false, ready = false;
 let slides = [], savedMedia = new Set(), saveTimer = null, saving = Promise.resolve();
 const thumbs = {};
 
-$(channel === 'prayer' ? 'tabPrayer' : 'tabMain').classList.add('on');
-$('tvLink').href = channel === 'prayer' ? 'index.html?channel=prayer' : 'index.html';
+let previousMain = null, previousPrayer = null;
+const duration = value => Math.max(1, Math.min(3600, Math.round(Number(value) || 7)));
+const samePlaylist = (a, b) => JSON.stringify(a?.slides || []) === JSON.stringify(b?.slides || [])
+  && a?.rotation === b?.rotation;
 
 function status(text, err) { $('status').textContent = text; $('status').className = err ? 'err' : ''; }
 function explain(e) {
@@ -166,7 +168,7 @@ async function prepare(file) {
 
 /* ---------- 저장 ---------- */
 function clean(s) {
-  const o = { type: s.type === 'video' ? 'video' : 'image', name: String(s.name || ''), duration: Math.max(1, Math.min(3600, Number(s.duration) || 7)), start: s.start || '', end: s.end || '' };
+  const o = { type: s.type === 'video' ? 'video' : 'image', name: String(s.name || ''), duration: duration(s.duration), start: s.start || '', end: s.end || '' };
   if (s.media) o.media = s.media; else o.src = s.src;
   return o;
 }
@@ -179,13 +181,29 @@ function scheduleSave() {
 async function save() {
   if (!ready) return;
   for (const s of slides) if (s.start && s.end && s.start >= s.end) { status('예약 종료 시간은 시작보다 늦어야 합니다.', true); return; }
+  if (slides.length > MAX_SLIDES) { status('최대 100개까지 저장할 수 있습니다.', true); return; }
   try {
     status('저장 중…');
     const list = slides.map(clean);
-    await setDoc(doc(db, 'signage', channel), { rotation: Number($('rotation').value), slides: list, updatedAt: serverTimestamp() });
+    const mainRef = doc(db, 'signage', channel);
+    const next = { rotation: Number($('rotation').value), slides: list, updatedAt: serverTimestamp() };
+    if (previousPrayer?.slides?.length) {
+      const prayerRef = doc(db, 'signage', 'prayer');
+      await runTransaction(db, async transaction => {
+        const [main, prayer] = await Promise.all([transaction.get(mainRef), transaction.get(prayerRef)]);
+        if (!samePlaylist(main.data(), previousMain) || !samePlaylist(prayer.data(), previousPrayer)) {
+          throw Error('다른 곳에서 재생목록이 바뀌었습니다. 새로고침 후 다시 편집해 주세요.');
+        }
+        transaction.set(mainRef, next);
+        transaction.set(prayerRef, { rotation: next.rotation, slides: [], updatedAt: serverTimestamp() });
+      });
+      previousPrayer = null;
+    } else {
+      await setDoc(mainRef, next);
+    }
     // 목록에서 지운 사진은 데이터베이스에서도 삭제 (무료 용량 아끼기)
     const now = new Set(list.filter(s => s.media).map(s => s.media));
-    for (const id of savedMedia) if (!now.has(id)) await deleteDoc(doc(db, 'media', id)).catch(() => {});
+    for (const id of savedMedia) if (!now.has(id) && !slides.some(s => s.media === id)) await deleteDoc(doc(db, 'media', id)).catch(() => {});
     savedMedia = now;
     status('저장됨 ✓  TV에 30초 안에 반영됩니다.');
   } catch (e) { status('저장 실패 — ' + explain(e), true); }
@@ -207,7 +225,8 @@ function local(iso) { if (!iso) return ''; const d = new Date(iso); return new D
 function btn(text, cls, fn) { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.onclick = fn; return b; }
 function field(box, title, type, value, fn) {
   const l = document.createElement('label'); l.textContent = title;
-  const i = document.createElement('input'); i.type = type; i.value = value; i.onchange = () => { fn(i.value); scheduleSave(); };
+  const i = document.createElement('input'); i.type = type; i.value = value; if (type === 'number') { i.min = 1; i.max = 3600; i.step = 1; }
+  i.onchange = () => { fn(i.value); if (type === 'number') i.value = duration(i.value); scheduleSave(); };
   box.append(l, i);
 }
 function render() {
@@ -220,7 +239,7 @@ function render() {
     const no = document.createElement('div'); no.className = 'no'; no.textContent = (i + 1) + '번째';
     const name = document.createElement('div'); name.className = 'name'; name.textContent = s.name || (s.src || '').split('/').pop() || '사진'; name.title = name.textContent;
     box.append(thumbOf(s), no, name);
-    if (s.type === 'image') field(box, '보여줄 시간(초)', 'number', s.duration || 7, v => s.duration = Math.max(1, Math.min(3600, Number(v) || 7)));
+    if (s.type === 'image') field(box, '보여줄 시간(초)', 'number', s.duration || 7, v => s.duration = duration(v));
     field(box, '예약 시작', 'datetime-local', local(s.start), v => s.start = v ? new Date(v).toISOString() : '');
     field(box, '예약 종료', 'datetime-local', local(s.end), v => s.end = v ? new Date(v).toISOString() : '');
     const row = document.createElement('div'); row.className = 'row';
@@ -242,6 +261,7 @@ async function upload(files) {
   if (!files.length) { status('사진 파일을 골라 주세요.', true); return; }
   if (slides.length + files.length > MAX_SLIDES) { status('재생목록은 최대 ' + MAX_SLIDES + '개입니다.', true); return; }
   uploading = true;
+  const seconds = duration($('photoSeconds').value);
   let done = 0;
   try {
     for (const f of files) {
@@ -251,7 +271,7 @@ async function upload(files) {
       const ref = doc(collection(db, 'media'));
       await setDoc(ref, { channel, data, thumb, name: f.name, createdAt: serverTimestamp(), createdBy: user.uid });
       thumbs[ref.id] = thumb;
-      slides.push({ media: ref.id, type: 'image', name: f.name, duration: 7, start: '', end: '' });
+      slides.push({ media: ref.id, type: 'image', name: f.name, duration: seconds, start: '', end: '' });
       savedMedia.add(ref.id);
       done++;
       render();
@@ -272,16 +292,25 @@ $('addUrl').onclick = () => {
     const u = new URL($('url').value.trim());
     if (u.protocol !== 'https:') throw 0;
     if (slides.length >= MAX_SLIDES) { status('재생목록은 최대 ' + MAX_SLIDES + '개입니다.', true); return; }
-    slides.push({ src: u.href, type: $('kind').value, name: decodeURIComponent(u.pathname.split('/').pop() || u.hostname), duration: 7, start: '', end: '' });
+    slides.push({ src: u.href, type: $('kind').value, name: decodeURIComponent(u.pathname.split('/').pop() || u.hostname), duration: duration($('photoSeconds').value), start: '', end: '' });
     $('url').value = ''; render(); scheduleSave();
   } catch (e) { status('https:// 로 시작하는 주소를 넣어 주세요.', true); }
 };
 $('rotation').onchange = scheduleSave;
+$('photoSeconds').onchange = () => { $('photoSeconds').value = duration($('photoSeconds').value); };
+$('applyTime').onclick = () => {
+  const seconds = duration($('photoSeconds').value);
+  $('photoSeconds').value = seconds;
+  if (!slides.some(s => s.type !== 'video')) { status('새 사진은 ' + seconds + '초씩 표시됩니다.'); return; }
+  slides.forEach(s => { if (s.type !== 'video') s.duration = seconds; });
+  render();
+  scheduleSave();
+};
 
 /* ---------- 관리자 추가 (최종관리자만) ---------- */
 $('addAdmin').onclick = async () => {
   if (!owner) return;
-  const id = $('newId').value.trim().toLowerCase(), name = $('newName').value.trim(), pw = $('newPw').value, ch = $('newCh').value, out = $('ownerMsg');
+  const id = $('newId').value.trim().toLowerCase(), name = $('newName').value.trim(), pw = $('newPw').value, ch = 'both', out = $('ownerMsg');
   if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(id) || !name || pw.length < 8) { out.textContent = '아이디 3~32자(영문·숫자), 이름, 비밀번호 8자 이상을 입력하세요.'; return; }
   $('addAdmin').disabled = true;
   let second, created;
@@ -320,17 +349,22 @@ if (!config || !config.projectId || !config.apiKey) {
       const a = await getDoc(doc(db, 'admins', u.uid));
       if (!a.exists()) { await signOut(auth); throw Error('관리자로 등록되지 않은 계정입니다.'); }
       profile = a.data(); owner = profile.role === 'owner';
-      if (!owner && profile.channel !== 'both' && profile.channel !== channel) throw Error('이 채널의 관리 권한이 없습니다. 위쪽 탭에서 담당 채널을 고르세요.');
-      const d = await getDoc(doc(db, 'signage', channel));
-      const data = d.exists() ? d.data() : { rotation: 90, slides: [] };
-      slides = (data.slides || []).filter(s => s && (s.media || s.src)).map(s => ({ ...s }));
+      if (!owner && !(profile.role === 'editor' && ['both', channel].includes(profile.channel))) throw Error('통합 재생목록을 편집하려면 최종관리자에게 권한을 요청하세요.');
+      const [d, prayer] = await Promise.all([getDoc(doc(db, 'signage', channel)), getDoc(doc(db, 'signage', 'prayer'))]);
+      previousMain = d.data();
+      previousPrayer = prayer.data();
+      if (previousPrayer?.slides?.length && !owner && profile.channel !== 'both') {
+        throw Error('첫 통합 저장은 두 채널 권한이 있는 관리자가 해야 합니다.');
+      }
+      const data = previousMain || previousPrayer || { rotation: 90 };
+      slides = [...(previousMain?.slides || []), ...(previousPrayer?.slides || [])].filter(s => s && (s.media || s.src)).map(s => ({ ...s }));
       savedMedia = new Set(slides.filter(s => s.media).map(s => s.media));
       $('rotation').value = String([0, 90, 270].includes(Number(data.rotation)) ? Number(data.rotation) : 90);
       $('account').textContent = (profile.name || u.email.split('@')[0]) + (owner ? ' · 최종관리자' : ' · 관리자');
       $('ownerTools').hidden = !owner;
       ready = true; render();
       $('login').hidden = true; $('workspace').hidden = false;
-      status(d.exists() ? '연결됨 ✓' : '연결됨 ✓  첫 사진을 올려 주세요.');
+      status(previousPrayer?.slides?.length ? '통합 목록을 불러왔습니다. 첫 변경 시 한 목록으로 저장됩니다.' : (d.exists() ? '연결됨 ✓' : '연결됨 ✓  첫 사진을 올려 주세요.'));
     } catch (e) { $('loginMsg').textContent = e.code ? explain(e) : e.message; }
   });
 }
