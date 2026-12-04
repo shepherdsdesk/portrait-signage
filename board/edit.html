@@ -53,7 +53,7 @@
   #msg:not(:empty){background:#243652;color:white;padding:10px;z-index:4}
   @media(max-width:600px){.noteCompose,.noteRow{grid-template-columns:1fr}main{grid-template-columns:minmax(0,1fr)}}
 </style>
-<link rel="stylesheet" href="atlas.css?v=atlas1"></head>
+<link rel="stylesheet" href="atlas.css?v=paper2"></head>
 <body>
 <nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" id="secret" href="#">상황판 편집</a></nav>
 <div id="tabs"></div><main id="main">
@@ -112,7 +112,7 @@
 <script type="module">
 import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, THEMES, dayKey, ddayText, uid } from './common.js';
 
-import { initEditor } from './editor-studio.js?v=layout3';
+import { initEditor } from './editor-studio.js?v=paper2';
 import { db } from './common.js';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const $ = id => document.getElementById(id);

@@ -14,6 +14,13 @@ export function weekStart(d) {
 }
 export function paper(note) {
   const card = document.createElement('article');
+  const content=(note.text||'').trim();
+  const lines=content.split(/\r?\n/);
+  const units=line=>Array.from(line).reduce((sum,ch)=>sum+(/^[\x00-\x7f]$/.test(ch)?.56:1),0);
+  const longest=Math.max(...lines.map(units));
+  const shape=note.ink?'ink':lines.length>1||longest>30?'list':longest<=5?'square':'strip';
+  card.dataset.shape=shape;
+  card.style.setProperty('--note-width',Math.min(18,Math.max(5,longest+1.7))+'em');
   card.className='paper'; card.style.background=papers[note.color] || papers.lemon;
   const label=document.createElement('span'); label.textContent=note.text || (note.ink ? '' : '메모'); card.append(label);
   if (note.ink && /^data:image\/png;base64,/.test(note.ink)) {

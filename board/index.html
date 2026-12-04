@@ -93,7 +93,7 @@
   #status { position: absolute; right: calc(2 * var(--u)); bottom: calc(.6 * var(--u)); font-size: calc(1.3 * var(--u)); color: var(--muted); }
 </style>
 <link rel="stylesheet" href="studio.css?v=balanced-grid">
-<link rel="stylesheet" href="atlas.css?v=atlas1">
+<link rel="stylesheet" href="atlas.css?v=paper2">
 </head>
 <body>
 <div id="stage"><header id="mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>사역 보드<button type="button" id="arrangeToggle">배치 편집</button></header><div id="boardTools" hidden><span id="boardNotice" role="status"></span><button data-style>균등 배치로</button><button data-reset>기본 배치</button></div>
@@ -126,7 +126,7 @@ import { refs, dashRef, loadKey, newKey, saveKey, setDoc, updateDoc, onSnapshot,
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-import { upcoming, visibleNotes, paper, weekStart } from './studio.js';
+import { upcoming, visibleNotes, paper, weekStart } from './studio.js?v=paper2';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const FULL_MS = 90 * 1000;              // 마지막 필기 후 메모 전체 화면 유지 시간
 const LOADED = Date.now();

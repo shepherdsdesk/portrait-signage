@@ -1,4 +1,4 @@
-import { day, papers, paper, weekStart } from './studio.js';
+import { day, papers, paper, weekStart } from './studio.js?v=paper2';
 import { uid } from './common.js';
 const $=id=>document.getElementById(id);
 const clone=v=>JSON.parse(JSON.stringify(v));
