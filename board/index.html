@@ -94,9 +94,12 @@
 </style>
 <link rel="stylesheet" href="studio.css?v=balanced-grid">
 <link rel="stylesheet" href="atlas.css?v=paper2">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="skins.css?v=1">
 </head>
 <body>
-<div id="stage"><header id="mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>사역 보드<button type="button" id="arrangeToggle">배치 편집</button></header><div id="boardTools" hidden><span id="boardNotice" role="status"></span><button data-style>균등 배치로</button><button data-reset>기본 배치</button></div>
+<div id="stage"><canvas id="skinStars"></canvas><header id="mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="skinLogo" id="mLogo"></span><span id="mTitle">사역 보드</span><i class="mrule r1"></i><span class="mcell" id="mTime"></span><span class="mcell" id="mWeather"></span><span class="mcell" id="mDate"></span><i class="mrule r2"></i><span class="mcell" id="mState"></span><button type="button" id="arrangeToggle">배치 편집</button></header><div id="boardTools" hidden><span id="boardNotice" role="status"></span><button data-style>균등 배치로</button><button data-reset>기본 배치</button></div>
   <div id="grid">
 <section data-tile="clock" class="panel clock">
       <div id="time">--:--</div>
@@ -137,7 +140,13 @@ if (!key) { key = newKey(); saveKey(key); }
 const { board, strokes } = refs(key);
 import { arrange } from './arrange.js';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { db } from './common.js';
+import { db, THEMES } from './common.js';
+import { SKINS, LOGO, LEAF, CLIP, SCENE, svgUrl, weatherIcon, drawSkinPaper, drawStars } from './skin.js';
+$('mLogo').innerHTML = LOGO;
+document.querySelector('#grid .clock').insertAdjacentHTML('afterbegin', SCENE);
+$('stage').style.setProperty('--leaf', svgUrl(LEAF));
+$('stage').style.setProperty('--clip', svgUrl(CLIP));
+let skin = null, lastWeatherCode = null;
 const layoutRef=dashRef(key);
 const renderOrder=arrange({grid:$('grid'),toolbar:$('boardTools'),editButton:$('arrangeToggle'),notice:$('boardNotice'),change:fn=>runTransaction(db,async tx=>{
   const snap=await tx.get(layoutRef),state=snap.data()||{};fn(state);
@@ -167,6 +176,7 @@ function tick() {
   const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   $('time').textContent = hm;
   $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
+  if (skin) { $('mTime').textContent = hm; $('mDate').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`; }
   if (dayKey(d) !== lastDay) { lastDay = dayKey(d); renderDash(); }
   const f = dash.focus;
   if (f && f.until && Date.parse(f.until) > Date.now()) {
@@ -189,6 +199,8 @@ async function weather() {
   try {
     const w = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.38&longitude=127.12&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1')).json();
     $('temp').textContent = Math.round(w.current.temperature_2m) + '°';
+    lastWeatherCode = w.current.weather_code;
+    $('mWeather').innerHTML = '분당 ' + Math.round(w.current.temperature_2m) + '° ' + weatherIcon(lastWeatherCode);
     $('sky').textContent = '분당 · ' + SKY(w.current.weather_code);
     $('range').textContent = `${Math.round(w.daily.temperature_2m_min[0])}° / ${Math.round(w.daily.temperature_2m_max[0])}° · 강수 ${w.daily.precipitation_probability_max[0]}%`;
   } catch (e) { $('sky').textContent = '날씨 정보 없음'; }
@@ -198,6 +210,11 @@ async function weather() {
 const STATE_COLOR = { '사무실': '#5cc489', '외근': '#f0b45c', '심방': '#6fa8f0', '회의': '#b48cf0', '휴무': '#8592a8' };
 function renderDash() {
   $('stage').dataset.skin=dash.theme || 'navy';
+  const nextSkin = SKINS.includes(dash.theme) ? dash.theme : null;
+  $('stage').classList.toggle('skin', !!nextSkin);
+  $('mTitle').textContent = dash.boardTitle || '사역 보드';
+  $('mState').textContent = nextSkin && dash.status && dash.status.state ? '● ' + dash.status.state + (dash.status.back ? ' · ' + dash.status.back + ' 복귀' : '') : '';
+  if (nextSkin !== skin) { skin = nextSkin; requestAnimationFrame(layout); }
   renderOrder(dash);
   $('weekStrip').replaceChildren(...weekDays().map(d=>{
     const cell=el('span',dayKey(d)===dayKey(new Date())?'now':'',DAYS[d.getDay()]);cell.append(el('strong','',String(d.getDate())));return cell;
@@ -207,7 +224,12 @@ function renderDash() {
 
   $('weekLabel').textContent=list.filter(e=>e.date===today).length+'건 · 오늘';
   $('week').replaceChildren(...(list.length?list.slice(0,5).map(e=>{
-    const r=el('div','day'+(e.date===today?' today':''));r.dataset.event=JSON.stringify([e.date,e.time,e.title]);r.append(el('div','d',(e.date===today?'오늘':e.date.slice(5))+' '+(e.time||'종일')),el('div','ev',e.title));return r;
+    const r=el('div','day'+(e.date===today?' today':''));r.dataset.event=JSON.stringify([e.date,e.time,e.title]);
+    const rng=(e.date===today?'':e.date.slice(5).replace('-','/')+' ')+(e.time?e.time+(e.end?' – '+e.end:''):'종일');
+    r.append(el('div','d',(e.date===today?'오늘':e.date.slice(5))+' '+(e.time||'종일')),el('div','rng',rng),el('div','ev',e.title));
+    if(e.date===today&&e.time){const nowM=new Date().getHours()*60+new Date().getMinutes(),[h,m]=e.time.split(':').map(Number),s0=h*60+m,end=e.end?e.end.split(':').map(Number):null,e0=end?end[0]*60+end[1]:s0+60;
+      if(nowM>=s0&&nowM<e0)r.classList.add('now');else if(nowM>=e0)r.classList.add('past');}
+    return r;
   }):[el('div','empty','등록된 일정이 없습니다')]));
   drawStudio();
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
@@ -230,7 +252,7 @@ function drawStudio(){
   const weekly=(dash.routines||[]).filter(r=>r.weekday===now.getDay() && r.doneWeek!==weekStart(now));
   const todo=[...jobs,...weekly];
   $('hero').hidden = !next;
-  for (const row of $('week').children) row.hidden = !!next && row.dataset.event === JSON.stringify([next.date,next.time,next.title]);
+  for (const row of $('week').children) row.hidden = !skin && !!next && row.dataset.event === JSON.stringify([next.date,next.time,next.title]);
   $('heroLabel').textContent='다음 일정';
   $('heroTitle').textContent=next?.title || '';
   const ink=next?.ink; $('heroInk').hidden=!ink;if(ink)$('heroInk').src=ink;
@@ -285,8 +307,9 @@ function layout() {
   if (fw > S.W * 0.94) { fw = Math.floor(S.W * 0.94); fh = Math.floor(fw / RATIO); }
   $('fullBox').style.width = fw + 'px'; $('fullBox').style.height = fh + 'px';
   full = { paper: fitCanvas($('fullPaper'), fw, fh), ink: fitCanvas($('fullInk'), fw, fh) };
-  drawPaper(mini.paper.ctx, mini.paper.W, mini.paper.H);
+  if (skin) drawSkinPaper(mini.paper.ctx, mini.paper.W, mini.paper.H, skin); else drawPaper(mini.paper.ctx, mini.paper.W, mini.paper.H);
   drawPaper(full.paper.ctx, full.paper.W, full.paper.H);
+  if (skin === 'starry') drawStars($('skinStars'), S.W, S.H);
   renderInk();
 }
 // Magnify a short note within the preview while keeping every stroke in view.
