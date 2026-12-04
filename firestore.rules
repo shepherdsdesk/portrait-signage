@@ -43,5 +43,28 @@ service cloud.firestore {
       allow delete: if editor(resource.data.channel);
       allow update: if false;
     }
+
+    // 사무실 보드 (board/): 연결 키를 아는 기기만 읽고 쓸 수 있음
+    match /boards/{key} {
+      function okKey() { return key.matches('^[a-z0-9]{20,40}$'); }
+      allow get: if okKey();
+      allow create, update: if okKey()
+        && request.resource.data.keys().hasOnly(['page','live','tv','cmd'])
+        && request.resource.data.page is int
+        && request.resource.data.page >= 1 && request.resource.data.page <= 5;
+      allow list, delete: if false;
+      match /strokes/{id} {
+        allow read, delete: if okKey();
+        allow create: if okKey()
+          && request.resource.data.keys().hasOnly(['page','color','width','points','t'])
+          && request.resource.data.page is int
+          && request.resource.data.points is list
+          && request.resource.data.points.size() <= 6000;
+        allow update: if false;
+      }
+      match /data/{id} {
+        allow read, write: if okKey() && id == 'dash';
+      }
+    }
   }
 }
