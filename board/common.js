@@ -100,7 +100,11 @@ export const THEMES = {
   navy:   { name: '네이비', bg: '#141a24', panel: '#1e2633', card: '#273142', line: '#2f394a', text: '#e9edf4', sub: '#c4ccda', muted: '#8592a8', faint: '#5d687c', accent: '#f0b45c' },
   paper:  { name: '종이',   bg: '#e7e4dc', panel: '#f7f5f0', card: '#ebe7de', line: '#dcd7cc', text: '#2a2d33', sub: '#4a4f58', muted: '#858a93', faint: '#a9ada3', accent: '#c2622d' },
   forest: { name: '숲',     bg: '#101814', panel: '#18231d', card: '#213028', line: '#2b3b32', text: '#e6efe9', sub: '#bfd0c5', muted: '#7f9a8a', faint: '#58705f', accent: '#e3c26a' },
-  mono:   { name: '모노',   bg: '#000000', panel: '#0e0e0e', card: '#1a1a1a', line: '#262626', text: '#f5f5f5', sub: '#cfcfcf', muted: '#8a8a8a', faint: '#5a5a5a', accent: '#ffffff' }
+  mono:   { name: '모노',   bg: '#000000', panel: '#0e0e0e', card: '#1a1a1a', line: '#262626', text: '#f5f5f5', sub: '#cfcfcf', muted: '#8a8a8a', faint: '#5a5a5a', accent: '#ffffff' },
+  // 그림 테마 (skins.css·skin.js): 배치와 모양이 함께 바뀜
+  diary:  { name: '다이어리', bg: '#efe5d3', panel: '#f7f0e2', card: '#e8dcc6', line: '#cdbf9f', text: '#3a2e28', sub: '#5a4a40', muted: '#8b7d6c', faint: '#b0a28c', accent: '#6a1b26' },
+  note:   { name: '종이 노트', bg: '#f1e9dc', panel: '#f8f3ea', card: '#e9dfcf', line: '#2d4a34', text: '#3b302a', sub: '#5a4d44', muted: '#8f8474', faint: '#b3a893', accent: '#7a1c2a' },
+  starry: { name: '별밤', bg: '#0f1438', panel: '#18205a', card: '#232b6b', line: '#2e3780', text: '#eef0ff', sub: '#c9cdf5', muted: '#a7aedb', faint: '#6f77b0', accent: '#d4f23f' }
 };
 export function applyTheme(el, name) {
   const t = THEMES[name] || THEMES.navy;
