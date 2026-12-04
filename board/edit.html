@@ -39,6 +39,8 @@
   .empty { color: #9aa4b5; font-size: 14px; }
   #msg { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); text-align: center; color: #7a8599; font-size: 13px; pointer-events: none; }
   .wide { grid-column: 1 / -1; }
+  textarea { width: 100%; padding: 10px; border: 1px solid #d9e1ee; border-radius: 10px; background: #fbfcfe; font: inherit; color: inherit; resize: vertical; }
+  .sw2 { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid rgba(0,0,0,.1); }
   .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
   .themes button { padding: 8px 0 10px; font-size: 14px; }
   .themes .sw { display: flex; justify-content: center; gap: 3px; margin-bottom: 6px; }
@@ -52,6 +54,17 @@
     <div class="states" id="rot" style="grid-template-columns:repeat(3,1fr)"></div>
     <div class="themes" id="themes"></div>
     <div class="empty">TV를 세로로 세웠다면 세로를 고르세요. 화면이 거꾸로 보이면 다른 세로 방향을 고르면 됩니다.</div>
+  </section>
+  <section class="card"><h2>포스트잇</h2>
+    <textarea id="stText" rows="3" placeholder="첫 줄은 제목, 다음 줄부터는 체크 항목&#10;예) 주일 준비&#10;본문 확인&#10;순서 점검"></textarea>
+    <div class="states" id="stColors" style="grid-template-columns:repeat(4,1fr);margin-top:8px"></div>
+    <div class="row"><button class="go" id="stAdd" style="flex:1">붙이기</button></div>
+    <ul id="stickies"></ul>
+    <div class="empty">다이어리·종이 노트·별밤 테마에서 보입니다. 최대 6장까지 TV에 나옵니다.</div>
+  </section>
+  <section class="card"><h2>보드 이름</h2>
+    <div class="row"><input id="boardTitle" placeholder="사역 보드"><button class="go" id="titleSave">저장</button></div>
+    <div class="empty">다이어리·종이 노트·별밤 테마의 맨 위 제목입니다.</div>
   </section>
   <section class="card"><h2>알림 배너</h2>
     <div class="row"><input id="bnText" placeholder="예: 잠시 회의 중입니다"></div>
@@ -76,7 +89,7 @@
     <ul id="notes"></ul>
   </section>
   <section class="card"><h2>일정</h2>
-    <div class="row"><input id="evDate" type="date"><input id="evTime" type="time"></div>
+    <div class="row"><input id="evDate" type="date"><input id="evTime" type="time" title="시작"><input id="evEnd" type="time" title="끝"></div>
     <div class="row"><input id="evTitle" placeholder="일정 내용"><button class="go" id="evAdd">추가</button></div>
     <ul id="events"></ul>
   </section>
@@ -120,6 +133,22 @@ function btn(text, cls, fn) { const b = el('button', cls, text); b.onclick = fn;
 const fmt = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`; };
 
 function render() {
+  // 포스트잇
+  const SC = { yellow: ['노랑', '#f1c46e'], green: ['연두', '#bccb9d'], pink: ['분홍', '#f0b4a4'], blue: ['하늘', '#bdd3df'] };
+  $('stColors').replaceChildren(...Object.entries(SC).map(([k, [n, c]]) => {
+    const b = btn('', stColor === k ? 'on' : '', () => { stColor = k; render(); });
+    const i = el('i', 'sw2'); i.style.background = c; b.append(i, n); return b;
+  }));
+  const sts = dash.stickies || [];
+  $('stickies').replaceChildren(...(sts.length ? sts.map((n, i) => {
+    const li = el('li'), i2 = el('i', 'sw2'); i2.style.background = (SC[n.color] || SC.yellow)[1];
+    const t = el('span', 't'); t.append(i2, n.text.split('\n')[0] + (n.text.includes('\n') ? ` (+${n.text.split('\n').length - 1})` : ''));
+    li.append(t,
+      btn('▲', '', () => { if (i) { [sts[i - 1], sts[i]] = [sts[i], sts[i - 1]]; dash.stickies = sts; save(); } }),
+      btn('떼기', 'x', () => { dash.stickies = sts.filter(x => x.id !== n.id); save(); }));
+    return li;
+  }) : [el('li', 'empty', '붙인 포스트잇이 없습니다')]));
+  if (document.activeElement !== $('boardTitle')) $('boardTitle').value = dash.boardTitle || '';
   // 화면 방향
   const ROT = [[0, '가로'], [90, '세로 (오른쪽)'], [270, '세로 (왼쪽)']];
   $('rot').replaceChildren(...ROT.map(([v, n]) => btn(n, (Number(dash.rotation) || 0) === v ? 'on' : '', () => { dash.rotation = v; save(); })));
@@ -155,7 +184,7 @@ function render() {
   const today = dayKey(new Date());
   const evs = dash.events.filter(e => e.date >= today).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   $('events').replaceChildren(...(evs.length ? evs.map(e => {
-    const li = el('li'); li.append(el('span', 's', fmt(e.date) + (e.time ? ' ' + e.time : '')), el('span', 't', e.title),
+    const li = el('li'); li.append(el('span', 's', fmt(e.date) + (e.time ? ' ' + e.time + (e.end ? '–' + e.end : '') : '')), el('span', 't', e.title),
       btn('삭제', 'x', () => { dash.events = dash.events.filter(x => x.id !== e.id); save(); })); return li;
   }) : [el('li', 'empty', '다가오는 일정 없음')]));
   // D-day
@@ -180,6 +209,14 @@ function render() {
   }));
 }
 
+let stColor = 'yellow';
+$('stAdd').onclick = () => {
+  const t = $('stText').value.split('\n').map(x => x.trim()).filter(Boolean).join('\n');
+  if (!t) { msg('포스트잇 내용을 써 주세요'); return; }
+  dash.stickies = [...(dash.stickies || []), { id: uid(), text: t.slice(0, 200), color: stColor }];
+  $('stText').value = ''; save();
+};
+$('titleSave').onclick = () => { dash.boardTitle = $('boardTitle').value.trim(); save(); };
 $('mottoSave').onclick = () => { dash.motto = $('motto').value.trim(); save(); };
 $('motto').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('mottoSave').click(); });
 // 숨겨진 관리자 페이지: "상황판 편집"을 2초 안에 5번 누르기
@@ -189,7 +226,7 @@ $('back').onchange = () => { dash.status.back = $('back').value; save(); };
 $('backClear').onclick = () => { dash.status.back = ''; save(); };
 const enter = (id, fn) => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) fn(); });
 function addNote() { const t = $('noteText').value.trim(); if (!t) return; dash.notes.push({ id: uid(), text: t }); $('noteText').value = ''; save(); }
-function addEvent() { const t = $('evTitle').value.trim(), d = $('evDate').value; if (!t || !d) { msg('날짜와 내용을 넣어 주세요'); return; } dash.events.push({ id: uid(), date: d, time: $('evTime').value, title: t }); $('evTitle').value = ''; $('evTime').value = ''; save(); }
+function addEvent() { const t = $('evTitle').value.trim(), d = $('evDate').value; if (!t || !d) { msg('날짜와 내용을 넣어 주세요'); return; } dash.events.push({ id: uid(), date: d, time: $('evTime').value, end: $('evEnd').value, title: t }); $('evTitle').value = ''; $('evTime').value = ''; $('evEnd').value = ''; save(); }
 function addDday() { const t = $('ddTitle').value.trim(), d = $('ddDate').value; if (!t || !d) { msg('이름과 날짜를 넣어 주세요'); return; } dash.ddays.push({ id: uid(), title: t, date: d }); $('ddTitle').value = ''; $('ddDate').value = ''; save(); }
 function addTask() { const t = $('taskTitle').value.trim(); if (!t) return; dash.tasks.push({ id: uid(), title: t, state: 'todo' }); $('taskTitle').value = ''; save(); }
 $('noteAdd').onclick = addNote; enter('noteText', addNote);

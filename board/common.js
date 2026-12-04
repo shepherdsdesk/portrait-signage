@@ -91,7 +91,7 @@ export function dashRef(key) { return doc(db, 'boards', key, 'data', 'dash'); }
 export const EMPTY_DASH = {
   status: { state: '사무실', back: '' }, notes: [], ddays: [], events: [], tasks: [],
   rotation: 0, theme: 'navy', motto: '', banner: null, focus: null,
-  night: { on: false, from: '22:00', to: '06:00' }, calText: '', calAt: ''
+  night: { on: false, from: '22:00', to: '06:00' }, calText: '', calAt: '', boardTitle: '사역 보드', stickies: []
 };
 export const VERSION = '2.0';
 
@@ -100,28 +100,38 @@ export const THEMES = {
   navy:   { name: '네이비', bg: '#141a24', panel: '#1e2633', card: '#273142', line: '#2f394a', text: '#e9edf4', sub: '#c4ccda', muted: '#8592a8', faint: '#5d687c', accent: '#f0b45c' },
   paper:  { name: '종이',   bg: '#e7e4dc', panel: '#f7f5f0', card: '#ebe7de', line: '#dcd7cc', text: '#2a2d33', sub: '#4a4f58', muted: '#858a93', faint: '#a9ada3', accent: '#c2622d' },
   forest: { name: '숲',     bg: '#101814', panel: '#18231d', card: '#213028', line: '#2b3b32', text: '#e6efe9', sub: '#bfd0c5', muted: '#7f9a8a', faint: '#58705f', accent: '#e3c26a' },
-  mono:   { name: '모노',   bg: '#000000', panel: '#0e0e0e', card: '#1a1a1a', line: '#262626', text: '#f5f5f5', sub: '#cfcfcf', muted: '#8a8a8a', faint: '#5a5a5a', accent: '#ffffff' }
+  mono:   { name: '모노',   bg: '#000000', panel: '#0e0e0e', card: '#1a1a1a', line: '#262626', text: '#f5f5f5', sub: '#cfcfcf', muted: '#8a8a8a', faint: '#5a5a5a', accent: '#ffffff' },
+  // 배치가 다른 테마 (alt.js·alt.css)
+  diary:  { name: '다이어리', layout: 'alt', bg: '#efe5d3', panel: '#f7f0e2', card: '#e8dcc6', line: '#cdbf9f', text: '#3a2e28', sub: '#5a4a40', muted: '#8b7d6c', faint: '#b0a28c', accent: '#6a1b26', onaccent: '#fff' },
+  note:   { name: '종이 노트', layout: 'alt', bg: '#f1e9dc', panel: '#f8f3ea', card: '#e9dfcf', line: '#2d4a34', text: '#3b302a', sub: '#5a4d44', muted: '#8f8474', faint: '#b3a893', accent: '#7a1c2a', onaccent: '#fff' },
+  starry: { name: '별밤', layout: 'alt', bg: '#0f1438', panel: '#18205a', card: '#232b6b', line: '#2e3780', text: '#eef0ff', sub: '#c9cdf5', muted: '#a7aedb', faint: '#6f77b0', accent: '#d4f23f' }
 };
 export function applyTheme(el, name) {
   const t = THEMES[name] || THEMES.navy;
   for (const k of ['bg', 'panel', 'card', 'line', 'text', 'sub', 'muted', 'faint', 'accent']) el.style.setProperty('--' + k, t[k]);
+  el.style.setProperty('--onaccent', t.onaccent || '#111');
 }
 
 /* ---------- 맥 단축어가 보낸 캘린더 글 해석 ----------
    한 줄 = "날짜|시각|제목|종일"  예) 2026-12-07|10:00|교구 목회자 회의|아니요
    제목이 [D]로 시작하면 D-day로 분류 */
 export function parseCalText(text) {
+  // 한 줄 = "날짜|시작|제목|종일|끝"  (끝은 없어도 됨. 맥 동기화는 끝 시각도 보냄)
   const events = [], ddays = [];
   (text || '').split(/\r?\n/).forEach(line => {
     const p = line.split('|');
     if (p.length < 3) return;
-    const date = (p[0] || '').trim().replace(/\./g, '-').replace(/\//g, '-');
+    const date = (p[0] || '').trim().replace(/[./]/g, '-');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-    const allDay = /^(예|yes|true|1)$/i.test((p[3] || '').trim());
+    let end = '', flag = '', titleParts = p.slice(2);
+    if (p.length >= 5 && /^(\d{1,2}:\d{2})?$/.test(p[p.length - 1].trim()) && /^(예|아니요|yes|no|true|false|0|1)$/i.test(p[p.length - 2].trim())) {
+      end = p[p.length - 1].trim(); flag = p[p.length - 2].trim(); titleParts = p.slice(2, -2);
+    } else if (p.length >= 4) { flag = p[p.length - 1].trim(); titleParts = p.slice(2, -1); }
+    const allDay = /^(예|yes|true|1)$/i.test(flag);
     const time = allDay ? '' : (p[1] || '').trim().slice(0, 5);
-    const raw = p.slice(2, p.length > 3 ? -1 : undefined).join('|').trim();
+    const raw = titleParts.join('|').trim();
     if (/^\[D\]/i.test(raw)) ddays.push({ title: raw.replace(/^\[D\]\s*/i, '') || '(제목 없음)', date });
-    else events.push({ date, time, title: raw || '(제목 없음)' });
+    else events.push({ date, time, end: allDay || end === time ? '' : end, title: raw || '(제목 없음)' });
   });
   return { events, ddays };
 }

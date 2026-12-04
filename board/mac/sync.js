@@ -57,7 +57,8 @@ function run() {
     var e = events.objectAtIndex(j);
     var title = e.title.isNil() ? '' : e.title.js;
     title = title.replace(/[\r\n|]+/g, ' ').trim();
-    lines.push(df.stringFromDate(e.startDate).js + '|' + title + '|' + (e.isAllDay ? '예' : '아니요'));
+    var endHm = $.NSDateFormatter.alloc.init; endHm.locale = df.locale; endHm.dateFormat = 'HH:mm';
+    lines.push(df.stringFromDate(e.startDate).js + '|' + title + '|' + (e.isAllDay ? '예' : '아니요') + '|' + (e.isAllDay ? '' : endHm.stringFromDate(e.endDate).js));
   }
 
   var body = JSON.stringify({ fields: { calText: { stringValue: lines.join('\n') }, calAt: { stringValue: new Date().toISOString() } } });

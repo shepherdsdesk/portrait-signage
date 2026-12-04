@@ -1,0 +1,175 @@
+/* 사무실 보드 — 배치가 다른 테마 3종: 다이어리(diary) · 종이 노트(note) · 별밤(starry)
+   크기는 모두 --u(무대 높이의 1%) 기준이라 TV 크기·가로/세로와 상관없이 같은 비율로 보입니다. */
+
+#alt { display: none; position: absolute; inset: 0; z-index: 1; gap: calc(1.8 * var(--u)); padding: calc(2.2 * var(--u)) calc(2.6 * var(--u));
+  font-family: "Nanum Myeongjo", "Apple SD Gothic Neo", serif; color: var(--ink); }
+#stage.alt-on #grid { display: none; }
+#stage.alt-on #alt { display: grid; }
+#alt .sec { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; z-index: 1; }
+#alt h3 { display: flex; align-items: center; gap: calc(1 * var(--u)); margin: 0 0 calc(1.4 * var(--u)); padding-bottom: calc(1 * var(--u));
+  font-size: calc(2.9 * var(--u)); font-weight: 800; color: var(--head); border-bottom: 1px solid var(--rule); flex: none; }
+#alt h3 .ico { width: calc(2.8 * var(--u)); height: calc(2.8 * var(--u)); display: none; }
+#alt .empty { color: var(--muted); font-size: calc(2.1 * var(--u)); }
+#aStars { position: absolute; inset: 0; width: 100%; height: 100%; display: none; z-index: 0; }
+#alt .a-clock, #alt .a-deco { display: none; }
+
+/* 머리줄 */
+#alt .ah { grid-area: head; display: flex; align-items: center; gap: calc(2 * var(--u)); min-width: 0; z-index: 1; }
+#alt .ttl { display: flex; align-items: center; gap: calc(1.2 * var(--u)); font-weight: 800; white-space: nowrap; }
+#alt .ttl .logo { display: none; width: calc(9 * var(--u)); height: calc(4.5 * var(--u)); color: var(--head); }
+#alt .rule { flex: 1; height: calc(.8 * var(--u)); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: none; }
+#alt .hcell { white-space: nowrap; font-size: calc(3.2 * var(--u)); color: var(--head); }
+#alt .hcell:empty { display: none; }
+#alt .hstate, #alt .hfocus { font-size: calc(2.2 * var(--u)); color: var(--muted); }
+#alt .hweather { display: flex; align-items: center; gap: calc(.8 * var(--u)); }
+#alt .wicon { width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); display: block; }
+
+/* 할 일 */
+#alt .list { display: flex; flex-direction: column; gap: calc(1.4 * var(--u)); }
+#alt .todo { display: flex; align-items: center; gap: calc(1.4 * var(--u)); font-size: calc(2.8 * var(--u)); line-height: 1.3; }
+#alt .todo .box { flex: none; width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); border: 2px solid currentColor; border-radius: calc(.3 * var(--u)); position: relative; }
+#alt .todo.done { color: var(--muted); text-decoration: line-through; }
+#alt .todo.done .box::after { content: ''; position: absolute; left: 22%; top: 2%; width: 30%; height: 60%; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#alt .todo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 사역 시간표 */
+#alt .table { display: flex; flex-direction: column; }
+#alt .row { display: grid; grid-template-columns: calc(22 * var(--u)) 1fr; align-items: center; border-bottom: 1px solid var(--rule); min-height: calc(6.2 * var(--u)); }
+#alt .row .tm { white-space: nowrap; font-size: calc(2.4 * var(--u)); font-weight: 700; color: var(--time); font-variant-numeric: tabular-nums; padding-left: calc(1 * var(--u)); border-right: 1px solid var(--rule); align-self: stretch; display: flex; align-items: center; }
+#alt .row .tx { font-size: calc(2.6 * var(--u)); padding-left: calc(2 * var(--u)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#alt .row.past { opacity: .5; }
+
+/* 포스트잇 */
+#alt .board { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: calc(17 * var(--u)); gap: calc(3.6 * var(--u)) calc(3.2 * var(--u));
+  grid-auto-flow: dense; align-content: start; padding: calc(5 * var(--u)) calc(1.5 * var(--u)) 0; }
+#alt .note { position: relative; padding: calc(2.4 * var(--u)) calc(2.6 * var(--u)); transform: rotate(var(--tilt)); color: #4a1a20;
+  box-shadow: 0 calc(.6 * var(--u)) calc(1.4 * var(--u)) rgba(60, 40, 20, .22); font-family: "Nanum Pen Script", cursive; display: flex; flex-direction: column; justify-content: center; }
+#alt .note.wide { grid-column: span 2; }
+#alt .note.tall { grid-row: span 2; justify-content: flex-start; padding-top: calc(4 * var(--u)); }
+#alt .note .nt { font-size: calc(6 * var(--u)); line-height: 1.05; text-align: center; }
+#alt .note.tall .nt { font-size: calc(5.8 * var(--u)); }
+#alt .note ul { list-style: none; margin: calc(2 * var(--u)) 0 0; padding: 0 0 0 calc(1 * var(--u)); }
+#alt .note li { font-size: calc(4.8 * var(--u)); line-height: 1.3; }
+#alt .note li::before { content: '□ '; font-family: "Nanum Myeongjo", serif; font-size: .7em; }
+#alt .note .tape { position: absolute; top: calc(-1.8 * var(--u)); left: 50%; width: calc(10 * var(--u)); height: calc(3.4 * var(--u)); transform: translateX(-50%) rotate(-2deg);
+  background: rgba(244, 236, 218, .78); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+#alt .note .pin { position: absolute; top: calc(-1.2 * var(--u)); left: 50%; width: calc(3 * var(--u)); height: calc(3 * var(--u)); margin-left: calc(-1.5 * var(--u)); border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3dfa0, #b48a3a 55%, #6d5018); box-shadow: 0 calc(.5 * var(--u)) calc(.8 * var(--u)) rgba(0, 0, 0, .35); }
+#alt .note .clip { position: absolute; top: calc(-5 * var(--u)); left: 50%; width: calc(7 * var(--u)); height: calc(8 * var(--u)); transform: translateX(-50%); }
+#alt .note .curl { position: absolute; right: 0; top: 0; width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); background: linear-gradient(225deg, var(--bg) 50%, rgba(0, 0, 0, .1) 50%, rgba(255, 255, 255, .35)); }
+
+/* 펜슬 메모 */
+#alt .memobox { flex: 1; position: relative; min-height: 0; }
+#alt .memobox canvas { position: absolute; left: 0; top: 0; }
+
+/* ================= 1. 다이어리 ================= */
+#alt.diary { --ink: #3a2e28; --head: #2f4a35; --title: #6a1b26; --time: #6a1b26; --rule: #2f4a35; --muted: #8b7d6c; --bg: #efe5d3;
+  background: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, .45), transparent 40%), radial-gradient(circle at 80% 85%, rgba(160, 130, 90, .12), transparent 45%), #efe5d3;
+  grid-template-columns: 28fr 36fr 36fr; grid-template-rows: auto .8fr 1fr .8fr; row-gap: 0;
+  grid-template-areas: "head head head" "todo notes notes" "sched notes notes" "sched deco memo"; }
+#alt.diary .ah { border-bottom: 3px double var(--rule); padding-bottom: calc(1.4 * var(--u)); }
+#alt.diary .ttl { font-size: calc(8 * var(--u)); color: var(--title); margin-right: auto; letter-spacing: -.02em; }
+#alt.diary .hcell + .hcell { border-left: 1px solid var(--rule); padding-left: calc(2 * var(--u)); }
+#alt.diary .htime { font-size: calc(7.4 * var(--u)); font-weight: 800; color: var(--title); }
+#alt.diary .hweather { order: 5; } #alt.diary .htime { order: 4; } #alt.diary .hdate { order: 3; } #alt.diary .hstate { order: 2; } #alt.diary .hfocus { order: 2; }
+#alt.diary .sec { padding-top: calc(2 * var(--u)); }
+#alt.diary .a-todo { grid-area: todo; padding-right: calc(2 * var(--u)); }
+#alt.diary .a-sched { grid-area: sched; padding-right: calc(2 * var(--u)); }
+#alt.diary .a-notes { grid-area: notes; border-left: 1px solid var(--rule); padding-left: calc(2.6 * var(--u)); }
+#alt.diary .a-deco { grid-area: deco; display: flex; border-left: 1px solid var(--rule); align-items: flex-end; }
+#alt.diary .a-deco .leaf { width: 70%; height: auto; opacity: .85; }
+#alt.diary .a-memo { grid-area: memo; }
+#alt.diary .memobox { box-shadow: 0 calc(.4 * var(--u)) calc(1.2 * var(--u)) rgba(60, 40, 20, .18); }
+#alt.diary .memobox::before { content: ''; position: absolute; left: 0; right: 0; top: calc(-1.4 * var(--u)); height: calc(1.4 * var(--u)); z-index: 2;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(1.2 * var(--u)), #f7f0e2 calc(1.2 * var(--u)) calc(2.4 * var(--u))); }
+#alt.diary .note .nt { border-bottom: 2px solid rgba(90, 26, 34, .55); padding-bottom: calc(.6 * var(--u)); align-self: center; }
+#alt.diary .row.now .tm, #alt.diary .row.now .tx { color: var(--title); font-weight: 700; }
+
+/* ================= 2. 종이 노트 ================= */
+#alt.note { --ink: #3b302a; --head: #7a1c2a; --title: #7a1c2a; --time: #3b302a; --rule: #2d4a34; --muted: #8f8474; --bg: #f1e9dc;
+  background: radial-gradient(circle at 70% 30%, rgba(255, 255, 255, .5), transparent 50%), #f1e9dc;
+  grid-template-columns: 22fr 28fr 50fr; grid-template-rows: auto 1.25fr 1fr; row-gap: 0;
+  grid-template-areas: "head head head" "todo notes notes" "sched sched memo"; }
+#alt.note .ah { border-bottom: 2px solid var(--rule); padding-bottom: calc(1.4 * var(--u)); margin-bottom: calc(1.6 * var(--u)); }
+#alt.note .rule { display: block; }
+#alt.note .ttl { order: 5; font-size: calc(7 * var(--u)); color: var(--title); }
+#alt.note .htime { order: 1; font-size: calc(5 * var(--u)); font-weight: 700; color: var(--rule); }
+#alt.note .hweather { order: 2; } #alt.note .hdate { order: 3; } #alt.note .r1 { order: 4; } #alt.note .r2 { order: 6; } #alt.note .hstate { order: 7; } #alt.note .hfocus { order: 8; }
+#alt.note .htime, #alt.note .hweather, #alt.note .hdate { font-size: calc(2.8 * var(--u)); color: var(--ink); }
+#alt.note .htime { font-size: calc(5 * var(--u)); color: var(--rule); font-weight: 800; }
+#alt.note .hweather, #alt.note .hdate { border-left: 1px solid var(--rule); padding-left: calc(2 * var(--u)); }
+#alt.note .hweather .wicon { display: none; }
+#alt.note .a-todo { grid-area: todo; border-right: 1px solid var(--rule); padding-right: calc(2 * var(--u)); }
+#alt.note .a-notes { grid-area: notes; padding-left: calc(2 * var(--u)); }
+#alt.note .a-notes h3 { display: none; }
+#alt.note .a-sched { grid-area: sched; border-top: 1px solid var(--rule); padding-top: calc(2 * var(--u)); padding-right: calc(2.4 * var(--u)); border-right: 1px solid var(--rule); }
+#alt.note .a-memo { grid-area: memo; border-top: 1px solid var(--rule); padding-top: calc(2 * var(--u)); padding-left: calc(2.4 * var(--u)); }
+#alt.note .row .tm { font-weight: 400; color: var(--ink); justify-content: center; }
+#alt.note .row { grid-template-columns: calc(24 * var(--u)) 1fr; min-height: calc(5.4 * var(--u)); }
+#alt.note .note { color: #3b2a24; clip-path: polygon(0 3%, 6% 0, 50% 2%, 97% 0, 100% 6%, 99% 96%, 92% 100%, 40% 98%, 3% 100%, 0 92%); }
+#alt.note .note li::before { content: ''; }
+#alt.note .note li { text-align: center; }
+#alt.note .board .note:not(.tall):nth-child(3n+2) { margin-top: calc(9 * var(--u)); }
+#alt.note .note li { font-size: calc(3.8 * var(--u)); line-height: 1.3; }
+#alt.note .row.now .tx { color: var(--title); font-weight: 700; }
+
+/* ================= 3. 별밤 ================= */
+#alt.starry { --ink: #eef0ff; --head: #eef0ff; --title: #ffffff; --time: #dfe3ff; --rule: rgba(180, 188, 255, .28); --muted: #a7aedb; --bg: #0f1438;
+  background: radial-gradient(ellipse at 70% -10%, #2c3283 0%, #121845 45%, #080b22 100%); font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+  grid-template-columns: 1fr 1fr 1.15fr; grid-template-rows: auto 1fr .7fr 1fr;
+  grid-template-areas: "head head head" "clock clock notes" "todo sched notes" "memo sched notes"; }
+#alt.starry #aStars { display: block; }
+#alt.starry .ttl { font-size: calc(5.6 * var(--u)); color: var(--title); font-weight: 700; }
+#alt.starry .ttl .logo { display: block; }
+#alt.starry .r1 { display: block; flex: 1; height: 0; border-bottom: 0; border-top: 1px solid rgba(200, 205, 255, .4); }
+#alt.starry .htime, #alt.starry .hweather, #alt.starry .hdate { display: none; }
+#alt.starry .hstate, #alt.starry .hfocus { order: 9; padding: calc(.8 * var(--u)) calc(1.8 * var(--u)); border: 1px solid var(--rule); border-radius: calc(1.2 * var(--u)); color: var(--ink); }
+#alt.starry .sec:not(.a-deco) { background: rgba(18, 24, 68, .62); border: 1px solid var(--rule); border-radius: calc(2 * var(--u)); padding: calc(2.2 * var(--u)) calc(2.4 * var(--u));
+  box-shadow: 0 0 calc(3 * var(--u)) rgba(110, 120, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .03); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#alt.starry h3 { font-family: inherit; font-weight: 600; color: var(--ink); }
+#alt.starry h3 .ico { display: block; }
+#alt.starry .a-clock { grid-area: clock; display: flex; padding: 0 !important; }
+#alt.starry .scenebox, #alt.starry .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+#alt.starry .scene { display: block; } #alt.starry .scenebox svg { width: 100%; height: 100%; }
+#alt.starry .bigtime { position: relative; margin: calc(3 * var(--u)) 0 0 calc(4 * var(--u)); font-family: "Nanum Myeongjo", serif; font-weight: 800; font-size: calc(15 * var(--u)); line-height: 1; color: #fff; text-shadow: 0 calc(.4 * var(--u)) calc(2 * var(--u)) rgba(0, 0, 0, .35); }
+#alt.starry .bigw { position: relative; display: flex; align-items: center; gap: calc(1.2 * var(--u)); margin: calc(2 * var(--u)) 0 0 calc(4 * var(--u)); font-size: calc(3.2 * var(--u)); color: #fff; }
+#alt.starry .bigw .wicon { width: calc(5 * var(--u)); height: calc(5 * var(--u)); }
+#alt.starry .a-todo { grid-area: todo; }
+#alt.starry .a-sched { grid-area: sched; }
+#alt.starry .a-memo { grid-area: memo; }
+#alt.starry .a-notes { grid-area: notes; }
+#alt.starry .todo.first { border: 2px solid #d4f23f; border-radius: calc(1.2 * var(--u)); padding: calc(1.2 * var(--u)) calc(1.6 * var(--u)); }
+#alt.starry .row { border-bottom: 1px solid var(--rule); }
+#alt.starry .row .tm { font-weight: 500; border-right: 1px solid var(--rule); }
+#alt.starry .row.now { background: #d4f23f; border-radius: calc(1 * var(--u)); border-bottom-color: transparent; }
+#alt.starry .row.now .tm, #alt.starry .row.now .tx { color: #10132b; font-weight: 700; border-color: rgba(16, 19, 43, .25); }
+#alt.starry .board { grid-template-columns: repeat(2, 1fr); }
+#alt.starry .note { color: #1d1a33; }
+#alt.starry .note li { font-size: calc(3.6 * var(--u)); }
+#alt.starry .note.tall .nt { font-size: calc(5 * var(--u)); }
+#alt.starry .todo:nth-child(n+3) { display: none; }
+#alt.starry .note li::before { content: '•  '; font-family: inherit; }
+#alt.starry .note .nt { border-bottom: 2px solid rgba(110, 80, 200, .6); padding-bottom: calc(.6 * var(--u)); align-self: center; }
+#alt.starry .note.wide .nt, #alt.starry .note:not(.tall) .nt { border-bottom: 0; }
+#alt.starry .memobox { border-radius: calc(1.4 * var(--u)); overflow: hidden; }
+
+/* ================= 세로로 세운 TV ================= */
+#stage.portrait #alt .board { grid-template-columns: repeat(2, 1fr); grid-auto-rows: calc(15 * var(--u)); }
+#stage.portrait #alt .note .nt { font-size: calc(4.8 * var(--u)); }
+#stage.portrait #alt .note li { font-size: calc(3.6 * var(--u)); }
+#stage.portrait #alt .row { grid-template-columns: calc(19 * var(--u)) 1fr; }
+#stage.portrait #alt .row .tm { font-size: calc(2.1 * var(--u)); }
+#stage.portrait #alt .ah { flex-wrap: wrap; row-gap: calc(1 * var(--u)); }
+#stage.portrait #alt.diary { grid-template-columns: 1fr 1fr; grid-template-rows: auto .75fr 1.45fr .85fr;
+  grid-template-areas: "head head" "todo sched" "notes notes" "deco memo"; }
+#stage.portrait #alt.diary .a-notes { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); }
+#stage.portrait #alt.diary .a-deco { border-left: 0; }
+#stage.portrait #alt.note { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1.25fr .9fr .75fr;
+  grid-template-areas: "head head" "notes notes" "todo sched" "memo memo"; }
+#stage.portrait #alt.note .a-notes { padding-left: 0; }
+#stage.portrait #alt.note .a-todo { border-top: 1px solid var(--rule); padding-top: calc(2 * var(--u)); }
+#stage.portrait #alt.note .a-sched { border-right: 0; padding-right: 0; padding-left: calc(2 * var(--u)); border-left: 1px solid var(--rule); }
+#stage.portrait #alt.note .a-memo { padding-left: 0; }
+#stage.portrait #alt.note .board .note:not(.tall):nth-child(3n+2) { margin-top: 0; }
+#stage.portrait #alt.starry { grid-template-columns: 1fr 1fr; grid-template-rows: auto .8fr .45fr .8fr 1.3fr;
+  grid-template-areas: "head head" "clock clock" "todo sched" "memo sched" "notes notes"; }

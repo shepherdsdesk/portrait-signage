@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>사무실 보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="alt.css">
 <style>
   * { box-sizing: border-box; cursor: none; }
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
@@ -51,8 +54,8 @@
   #state i { width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); border-radius: 50%; display: inline-block; }
   #back { font-size: calc(2.2 * var(--u)); color: var(--sub); margin-top: calc(1 * var(--u)); min-height: calc(2.6 * var(--u)); }
   #notes { border-top: 1px solid var(--line); padding-top: calc(1.8 * var(--u)); display: flex; flex-direction: column; gap: calc(1.2 * var(--u)); min-height: 0; }
-  .note { font-size: calc(2 * var(--u)); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .note::before { content: '· '; color: var(--muted); }
+  #notes .note { font-size: calc(2 * var(--u)); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #notes .note::before { content: '· '; color: var(--muted); }
 
   /* 4. D-day */
   .dd { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: calc(1.4 * var(--u)) 0; border-top: 1px solid var(--line); }
@@ -85,7 +88,7 @@
   #full canvas { position: absolute; left: 0; top: 0; border-radius: calc(1 * var(--u)); }
   #full .tag { position: absolute; left: 0; top: calc(-4 * var(--u)); font-size: calc(1.8 * var(--u)); letter-spacing: .2em; color: var(--muted); }
   #banner { align-items: flex-start; padding-top: calc(3 * var(--u)); }
-  #banner div { background: var(--accent); color: #111; font-size: calc(4.4 * var(--u)); font-weight: 700; padding: calc(2.2 * var(--u)) calc(4 * var(--u));
+  #banner div { background: var(--accent); color: var(--onaccent, #111); font-size: calc(4.4 * var(--u)); font-weight: 700; padding: calc(2.2 * var(--u)) calc(4 * var(--u));
     border-radius: calc(1.4 * var(--u)); max-width: 86%; text-align: center; line-height: 1.35; box-shadow: 0 1vh 4vh rgba(0,0,0,.35); }
   #night { background: #000; flex-direction: column; color: #6b6b6b; }
   #night .t { font-size: calc(16 * var(--u)); font-weight: 200; font-variant-numeric: tabular-nums; }
@@ -111,6 +114,7 @@
     <section class="panel"><div class="title">펜슬 메모 <b id="miniPage"></b></div><div id="mini"><canvas id="miniPaper"></canvas><canvas id="miniInk"></canvas></div>
       <div id="pair"><div id="qr"></div><div id="pairText">아이패드 카메라로 QR을 찍으면<br>펜슬 메모가 연결됩니다</div></div></section>
   </div>
+  <div id="alt"></div>
   <div class="layer" id="full"><div class="box" id="fullBox"><div class="tag" id="fullTag">펜슬 메모</div><canvas id="fullPaper"></canvas><canvas id="fullInk"></canvas></div></div>
   <div class="layer" id="banner"><div id="bannerText"></div></div>
   <div class="layer" id="night"><div class="t" id="nightTime"></div><div class="d" id="nightDate"></div></div>
@@ -120,7 +124,8 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script type="module">
 import { refs, dashRef, loadKey, newKey, saveKey, setDoc, updateDoc, onSnapshot, query, where, drawStroke, drawPaper, fitCanvas,
-  RATIO, PAGES, EMPTY_DASH, weekDays, dayKey, ddayText, applyTheme, parseCalText, VERSION } from './common.js';
+  RATIO, PAGES, EMPTY_DASH, weekDays, dayKey, ddayText, applyTheme, parseCalText, VERSION, THEMES } from './common.js';
+import { buildAlt, renderAlt, tickAlt, drawAltPaper, drawStars } from './alt.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -133,7 +138,9 @@ let key = loadKey();
 if (!key) { key = newKey(); saveKey(key); }
 const { board, strokes } = refs(key);
 let dash = EMPTY_DASH, cal = { events: [], ddays: [] };
-let rotation = 0, theme = '';
+let rotation = 0, theme = '', altOn = false, lastWeather = null;
+buildAlt($('alt'));
+const altCtx = () => ({ theme, dash, cal, now: new Date(), weather: lastWeather });
 
 /* ---------- 1. 시계·날씨·한 줄·집중 타이머·배너·야간 모드 ---------- */
 let lastDay = '';
@@ -151,6 +158,7 @@ function tick() {
   $('time').textContent = hm;
   $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
   if (dayKey(d) !== lastDay) { lastDay = dayKey(d); renderDash(); }
+  if (altOn) tickAlt(altCtx());
   const f = dash.focus;
   if (f && f.until && Date.parse(f.until) > Date.now()) {
     const left = Math.ceil((Date.parse(f.until) - Date.now()) / 1000), total = (f.minutes || 25) * 60;
@@ -171,6 +179,7 @@ const SKY = c => c === 0 ? '맑음' : c <= 2 ? '구름 조금' : c === 3 ? '흐�
 async function weather() {
   try {
     const w = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.38&longitude=127.12&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1')).json();
+    lastWeather = { temp: w.current.temperature_2m, code: w.current.weather_code };
     $('temp').textContent = Math.round(w.current.temperature_2m) + '°';
     $('sky').textContent = '분당 · ' + SKY(w.current.weather_code);
     $('range').textContent = `${Math.round(w.daily.temperature_2m_min[0])}° / ${Math.round(w.daily.temperature_2m_max[0])}° · 강수 ${w.daily.precipitation_probability_max[0]}%`;
@@ -180,6 +189,7 @@ async function weather() {
 /* ---------- 2~5. 상황판 ---------- */
 const STATE_COLOR = { '사무실': '#5cc489', '외근': '#f0b45c', '심방': '#6fa8f0', '회의': '#b48cf0', '휴무': '#8592a8' };
 function renderDash() {
+  if (altOn) renderAlt(altCtx());
   $('motto').textContent = dash.motto || '';
   const days = weekDays(), today = dayKey(new Date());
   $('weekLabel').textContent = `${days[0].getMonth() + 1}.${days[0].getDate()} – ${days[6].getMonth() + 1}.${days[6].getDate()}`;
@@ -213,7 +223,7 @@ function renderDash() {
 }
 
 /* ---------- 6. 펜슬 메모 ---------- */
-let page = 1, list = [], live = null, unsub = null, hideTimer = null, mini, full, ready = false;
+let page = 1, list = [], live = null, unsub = null, hideTimer = null, mini, full, altView = null, ready = false;
 function placeStage() {
   const portrait = rotation === 90 || rotation === 270;
   const W = portrait ? innerHeight : innerWidth, H = portrait ? innerWidth : innerHeight;
@@ -237,10 +247,18 @@ function layout() {
   full = { paper: fitCanvas($('fullPaper'), fw, fh), ink: fitCanvas($('fullInk'), fw, fh) };
   drawPaper(mini.paper.ctx, mini.paper.W, mini.paper.H);
   drawPaper(full.paper.ctx, full.paper.W, full.paper.H);
+  altView = null;
+  if (altOn) {
+    // 배치 테마의 메모 칸: 칸 너비에 맞춘 4:3 메모지를 위쪽부터 보여 줌
+    const box = $('aMemo'), aw = Math.max(1, box.offsetWidth), ah = Math.max(1, Math.floor(aw / RATIO));
+    altView = { paper: fitCanvas($('aPaper'), aw, ah), ink: fitCanvas($('aInk'), aw, ah) };
+    drawAltPaper(altView.paper.ctx, altView.paper.W, altView.paper.H, theme);
+    if (theme === 'starry') drawStars($('aStars'), S.W, S.H);
+  }
   renderInk();
 }
 function renderInk() {
-  for (const v of [mini, full]) {
+  for (const v of [mini, full, altView]) {
     if (!v) continue;
     const { ctx, W, H } = v.ink;
     ctx.clearRect(0, 0, W, H);
@@ -294,7 +312,14 @@ onSnapshot(dashRef(key), snap => {
   cal = parseCalText(dash.calText);
   const r = [0, 90, 270].includes(Number(dash.rotation)) ? Number(dash.rotation) : 0;
   if (r !== rotation) { rotation = r; layout(); }
-  if ((dash.theme || 'navy') !== theme) { theme = dash.theme || 'navy'; applyTheme($('stage'), theme); }
+  const th = THEMES[dash.theme] ? dash.theme : 'navy';
+  if (th !== theme) {
+    theme = th; applyTheme($('stage'), theme);
+    altOn = THEMES[theme].layout === 'alt';
+    $('stage').classList.toggle('alt-on', altOn);
+    $('alt').className = altOn ? theme : '';
+    layout();
+  }
   renderDash(); tick();
 }, e => { $('status').textContent = '상황판 연결 실패 (' + e.code + ')'; });
 
