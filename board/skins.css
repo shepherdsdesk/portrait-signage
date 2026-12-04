@@ -40,15 +40,15 @@
 #stage.skin #week .day.past { opacity: .5; }
 
 /* 포스트잇: 손글씨, 기울어진 종이, 테이프·압정·클립 */
-#stage.skin #grid .stickyPanel #notes { display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: space-around; gap: calc(4 * var(--u)) calc(3 * var(--u));
+#stage.skin #grid .stickyPanel #notes { display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: space-evenly; align-items: flex-start; gap: calc(4 * var(--u)) calc(2.4 * var(--u));
   padding: calc(4.5 * var(--u)) calc(1 * var(--u)) 0; }
-#stage.skin .paper { position: relative; overflow: visible; border-radius: 1px; max-width: 46%; min-width: 22%; padding: calc(2.4 * var(--u)) calc(3 * var(--u));
-  font-family: "Nanum Pen Script", cursive; font-size: calc(6.6 * var(--u)) !important; line-height: 1.12; color: #3d1d20; text-align: center;
+#stage.skin .paper { position: relative; overflow: visible; border-radius: 1px; max-width: 40%; min-width: 18%; flex: 0 1 auto; padding: calc(2.2 * var(--u)) calc(2.8 * var(--u));
+  font-family: "Nanum Pen Script", cursive; font-size: calc(5.6 * var(--u)) !important; line-height: 1.12; color: #3d1d20; text-align: center;
   box-shadow: 0 calc(.7 * var(--u)) calc(1.6 * var(--u)) rgba(60, 40, 20, .25); transform: rotate(var(--tilt, -1deg)); }
 #stage.skin .paper span { -webkit-line-clamp: 6; }
 #stage.skin .paper span::first-line { font-size: 1.12em; }
-#stage.skin .paper[data-shape=square] { min-height: calc(17 * var(--u)); min-width: calc(17 * var(--u)); justify-content: center; }
-#stage.skin .paper[data-shape=list] { min-height: calc(28 * var(--u)); justify-content: flex-start; }
+#stage.skin .paper[data-shape=square] { min-height: calc(16 * var(--u)); min-width: calc(16 * var(--u)); justify-content: center; }
+#stage.skin .paper[data-shape=list] { justify-content: flex-start; padding-block: calc(3 * var(--u)); }
 #stage.skin .paper:nth-child(1) { --tilt: -1.6deg; } #stage.skin .paper:nth-child(2) { --tilt: 1.3deg; }
 #stage.skin .paper:nth-child(3) { --tilt: -.7deg; }  #stage.skin .paper:nth-child(4) { --tilt: 1.9deg; }
 #stage.skin .paper::before { content: ''; position: absolute; left: 50%; top: calc(-1.8 * var(--u)); width: calc(10 * var(--u)); height: calc(3.4 * var(--u));
