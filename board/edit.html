@@ -53,7 +53,7 @@
   #msg:not(:empty){background:#243652;color:white;padding:10px;z-index:4}
   @media(max-width:600px){.noteCompose,.noteRow{grid-template-columns:1fr}main{grid-template-columns:minmax(0,1fr)}}
 </style>
-</head>
+<link rel="stylesheet" href="atlas.css?v=atlas1"></head>
 <body>
 <nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" id="secret" href="#">상황판 편집</a></nav>
 <div id="tabs"></div><main id="main">
@@ -82,7 +82,7 @@
   <div class="controls"><button id="wallMode">메모 벽 열기</button></div>
   <div id="stickyList"></div></section>
 <section class="card" data-tab="설정"><h2>선택 칸</h2><select id="slotChoice" aria-label="선택 칸"><option value="dday">다가오는 행사</option><option value="photo">사진 액자</option></select><p><label>액자 사진 <input id="frameUpload" type="file" accept="image/*"></label></p><button id="frameClear">사진 지우기</button></section>
-<section class="card"><h2>TV 화면</h2><div class="row"><button id="pairShow">기기 연결 QR 표시 · 2분</button><button id="pairHide">QR 닫기</button></div>
+<section class="card"><h2>TV 화면</h2><div class="layoutMini" id="layoutMini"></div><div id="miniTools" class="controls"><button data-style>균등 배치로</button><button data-reset>기본 배치</button></div><p id="miniNotice" role="status"></p><div class="row"><button id="pairShow">기기 연결 QR 표시 · 2분</button><button id="pairHide">QR 닫기</button></div>
     <div class="states" id="rot" style="grid-template-columns:repeat(3,1fr)"></div>
     <div class="themes" id="themes"></div>
     <div class="empty">TV를 세로로 세웠다면 세로를 고르세요. 화면이 거꾸로 보이면 다른 세로 방향을 고르면 됩니다.</div>
@@ -134,6 +134,9 @@ async function change(mutator){
     if(JSON.stringify(data)!==before)tx.set(ref,data,{merge:true});
   });
 }
+import { tiles, arrange } from './arrange.js';
+for(const [id,label] of Object.entries(tiles)){const tile=el('div','',label);tile.dataset.tile=id;$('layoutMini').append(tile);}
+const renderOrder=arrange({grid:$('layoutMini'),toolbar:$('miniTools'),notice:$('miniNotice'),change,always:true});
 const renderStudio=initEditor({key,getDash:()=>dash,change,msg});
 async function save(){
   const before=baseline, after=structuredClone(dash);
@@ -160,6 +163,7 @@ function btn(text, cls, fn) { const b = el('button', cls, text); b.onclick = fn;
 const fmt = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`; };
 
 function render() {
+  renderOrder(dash);
   // 화면 방향
   const ROT = [[0, '가로'], [90, '세로 (오른쪽)'], [270, '세로 (왼쪽)']];
   $('rot').replaceChildren(...ROT.map(([v, n]) => btn(n, (Number(dash.rotation) || 0) === v ? 'on' : '', () => { dash.rotation = v; save(); })));

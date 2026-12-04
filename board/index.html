@@ -93,23 +93,24 @@
   #status { position: absolute; right: calc(2 * var(--u)); bottom: calc(.6 * var(--u)); font-size: calc(1.3 * var(--u)); color: var(--muted); }
 </style>
 <link rel="stylesheet" href="studio.css?v=balanced-grid">
+<link rel="stylesheet" href="atlas.css?v=atlas1">
 </head>
 <body>
-<div id="stage">
+<div id="stage"><header id="mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>사역 보드<button type="button" id="arrangeToggle">배치 편집</button></header><div id="boardTools" hidden><span id="boardNotice" role="status"></span><button data-style>균등 배치로</button><button data-reset>기본 배치</button></div>
   <div id="grid">
-<section class="panel clock">
+<section data-tile="clock" class="panel clock">
       <div id="time">--:--</div>
       <div class="calendar"><div id="date"></div><span id="officeState"></span></div>
       <div id="motto"></div>
       <div id="focus" hidden><div class="lbl"><span>집중 시간</span><span id="focusLeft"></span></div><div class="bar"><i id="focusBar"></i></div></div>
       <div id="weather"><div id="temp">--°</div><div><div id="sky">날씨 불러오는 중</div><div id="range"></div></div></div>
     </section>
-<section class="panel"><div class="title">오늘 할 일</div><div id="tasks"></div></section>
-<section class="panel" id="schedulePanel"><div class="title">사역 시간표 <b id="weekLabel"></b></div><div id="hero" hidden><div class="title"><b id="heroLabel"></b></div><h1 id="heroTitle"></h1><img id="heroInk" class="inkThumb" style="max-height:32%;align-self:flex-start" hidden alt="일정 손글씨"><div id="heroDetail"></div></div><div id="week"></div></section>
-<section class="panel stickyPanel"><div class="title">포스트잇 <b id="noteCount"></b></div><div id="notes"></div></section>
-<section class="panel pencilPanel"><div class="title">펜슬 메모 <b id="miniPage"></b></div><div id="mini"><canvas id="miniPaper"></canvas><canvas id="miniInk"></canvas></div>
+<section data-tile="tasks" class="panel"><div class="title">오늘 할 일</div><div id="tasks"></div></section>
+<section data-tile="agenda" class="panel" id="schedulePanel"><div class="title">사역 시간표 <b id="weekLabel"></b></div><div class="weekStrip" id="weekStrip"></div><div id="hero" hidden><div class="title"><b id="heroLabel"></b></div><h1 id="heroTitle"></h1><img id="heroInk" class="inkThumb" style="max-height:32%;align-self:flex-start" hidden alt="일정 손글씨"><div id="heroDetail"></div></div><div id="week"></div></section>
+<section data-tile="notes" class="panel stickyPanel"><div class="title">포스트잇 <b id="noteCount"></b></div><div id="notes"></div></section>
+<section data-tile="ink" class="panel pencilPanel"><div class="title">펜슬 메모 <b id="miniPage"></b></div><div id="mini"><canvas id="miniPaper"></canvas><canvas id="miniInk"></canvas></div>
       </section>
-<section class="panel" id="eventPanel"><div class="title" id="slotLabel">D-DAY</div><img id="frame" alt="선택한 사진" hidden style="min-height:0;width:100%;flex:1;object-fit:contain"><div id="ddays"></div></section>
+<section data-tile="events" class="panel" id="eventPanel"><div class="title" id="slotLabel">D-DAY</div><img id="frame" alt="선택한 사진" hidden style="min-height:0;width:100%;flex:1;object-fit:contain"><div id="ddays"></div></section>
 </div>
 <div id="pair" hidden><div id="qr"></div><div id="pairText">아이패드 카메라로 QR을 찍으면<br>펜슬 메모가 연결됩니다</div></div>  <section id="special" hidden><span id="specialLabel"></span><h1 id="specialTitle"></h1><p id="specialBody"></p><div id="noteWall" hidden></div></section>
   <div class="layer" id="full"><div class="box" id="fullBox"><div class="tag" id="fullTag">펜슬 메모</div><canvas id="fullPaper"></canvas><canvas id="fullInk"></canvas></div></div>
@@ -134,6 +135,16 @@ const pad2 = n => String(n).padStart(2, '0');
 let key = loadKey();
 if (!key) { key = newKey(); saveKey(key); }
 const { board, strokes } = refs(key);
+import { arrange } from './arrange.js';
+import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { db } from './common.js';
+const layoutRef=dashRef(key);
+const renderOrder=arrange({grid:$('grid'),toolbar:$('boardTools'),editButton:$('arrangeToggle'),notice:$('boardNotice'),change:fn=>runTransaction(db,async tx=>{
+  const snap=await tx.get(layoutRef),state=snap.data()||{};fn(state);
+  const fields={};for(const name of ['tileOrder','tileStyle'])if(state[name]!==undefined)fields[name]=state[name];
+  tx.set(layoutRef,fields,{merge:true});
+})});
+renderOrder({});
 let dash = EMPTY_DASH, cal = { events: [], ddays: [] };
 let rotation = 0, theme = '';
 
@@ -186,6 +197,11 @@ async function weather() {
 /* ---------- 2~5. 상황판 ---------- */
 const STATE_COLOR = { '사무실': '#5cc489', '외근': '#f0b45c', '심방': '#6fa8f0', '회의': '#b48cf0', '휴무': '#8592a8' };
 function renderDash() {
+  $('stage').dataset.skin=dash.theme || 'navy';
+  renderOrder(dash);
+  $('weekStrip').replaceChildren(...weekDays().map(d=>{
+    const cell=el('span',dayKey(d)===dayKey(new Date())?'now':'',DAYS[d.getDay()]);cell.append(el('strong','',String(d.getDate())));return cell;
+  }));
   $('motto').textContent = dash.motto || '';
   const today=dayKey(new Date()),list=[...(dash.events||[]),...cal.events].filter(e=>e.date>=today).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
 
@@ -234,7 +250,7 @@ function drawStudio(){
   }
   $('noteCount').textContent=notes.length+'장';
   $('tasks').replaceChildren(...(todo.length?todo.slice(0,3).map(t=>{
-    const row=el('div','taskLine');row.append(el('small','',t.waiting?'회신 확인':t.weekday!=null?'반복':t.state==='doing'?'진행':'할 일'),t.title);return row;
+    const row=el('div','taskLine');const label=t.waiting?'회신 확인':t.weekday!=null?'반복':t.state==='doing'?'진행':'';if(label)row.append(el('small','',label));row.append(t.title);return row;
   }):[el('div','empty','남은 업무가 없습니다')]));
   const away=['외근','심방','휴무'].includes(state), meeting=state==='회의', wall=dash.wall===true&&!away&&!meeting;
   $('stage').classList.toggle('meeting',meeting);
@@ -371,4 +387,5 @@ if (typeof ResizeObserver === 'function') new ResizeObserver(layout).observe($('
 </script>
 </body>
 </html>
+
 
