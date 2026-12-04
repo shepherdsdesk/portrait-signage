@@ -7,7 +7,7 @@
 
 /* ---------- 세 테마 공통 ---------- */
 #stage.skin #mast .mark { display: none; }
-#stage.skin #mast { height: calc(12 * var(--u)); gap: calc(2 * var(--u)); padding: 0 calc(2.6 * var(--u)); font-family: "Nanum Myeongjo", serif; letter-spacing: 0; }
+#stage.skin #mast { height: calc(12 * var(--u)); gap: calc(2 * var(--u)); padding: calc(1.2 * var(--u)) calc(2.6 * var(--u)) 0; box-sizing: border-box; overflow: visible; font-family: "Nanum Myeongjo", serif; letter-spacing: 0; }
 #stage.skin #mast .mcell { display: flex; align-items: center; gap: calc(.8 * var(--u)); white-space: nowrap; font-weight: 400; font-size: calc(2.8 * var(--u)); }
 #stage.skin #mast .mcell:empty { display: none; }
 #stage.skin #mast .wicon { width: calc(4.2 * var(--u)); height: calc(4.2 * var(--u)); }
@@ -43,7 +43,7 @@
 #stage.skin #grid .stickyPanel #notes { display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: space-around; gap: calc(4 * var(--u)) calc(3 * var(--u));
   padding: calc(4.5 * var(--u)) calc(1 * var(--u)) 0; }
 #stage.skin .paper { position: relative; overflow: visible; border-radius: 1px; max-width: 46%; min-width: 22%; padding: calc(2.4 * var(--u)) calc(3 * var(--u));
-  font-family: "Nanum Pen Script", cursive; font-size: calc(4.6 * var(--u)) !important; line-height: 1.25; color: #3d1d20; text-align: center;
+  font-family: "Nanum Pen Script", cursive; font-size: calc(6.6 * var(--u)) !important; line-height: 1.12; color: #3d1d20; text-align: center;
   box-shadow: 0 calc(.7 * var(--u)) calc(1.6 * var(--u)) rgba(60, 40, 20, .25); transform: rotate(var(--tilt, -1deg)); }
 #stage.skin .paper span { -webkit-line-clamp: 6; }
 #stage.skin .paper span::first-line { font-size: 1.12em; }
@@ -60,8 +60,8 @@
 /* ================= 1. 다이어리 ================= */
 #stage[data-skin=diary] { --head: #2f4a35; --title: #6a1b26; --time: #6a1b26; --rule: #2f4a35; --ink: #3a2e28;
   background: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, .45), transparent 40%), radial-gradient(circle at 80% 85%, rgba(160, 130, 90, .12), transparent 45%), #efe5d3 !important; color: #3a2e28; }
-#stage[data-skin=diary] #mast { color: var(--head); border-bottom: 3px double var(--rule); margin: 0 calc(2.6 * var(--u)); padding: 0; }
-#stage[data-skin=diary] #mTitle { order: 1; margin-right: auto; font-size: calc(7 * var(--u)); line-height: 1.2; color: var(--title); }
+#stage[data-skin=diary] #mast { color: var(--head); border-bottom: 3px double var(--rule); margin: 0 calc(2.6 * var(--u)); padding: calc(1.2 * var(--u)) 0 0; }
+#stage[data-skin=diary] #mTitle { order: 1; margin-right: auto; font-size: calc(6.6 * var(--u)); line-height: 1.4; color: var(--title); }
 #stage[data-skin=diary] #mState { order: 2; font-size: calc(2.1 * var(--u)); color: #8b7d6c; }
 #stage[data-skin=diary] #mDate { order: 3; }
 #stage[data-skin=diary] #mTime { order: 4; font-size: calc(6.6 * var(--u)); font-weight: 800; color: var(--title); }
@@ -86,12 +86,12 @@
 /* ================= 2. 종이 노트 ================= */
 #stage[data-skin=note] { --head: #7a1c2a; --title: #7a1c2a; --time: #3b302a; --rule: #2d4a34;
   background: radial-gradient(circle at 70% 30%, rgba(255, 255, 255, .5), transparent 50%), #f1e9dc !important; color: #3b302a; }
-#stage[data-skin=note] #mast { color: #3b302a; border-bottom: 2px solid var(--rule); margin: 0 calc(2.6 * var(--u)); padding: 0; }
+#stage[data-skin=note] #mast { color: #3b302a; border-bottom: 2px solid var(--rule); margin: 0 calc(2.6 * var(--u)); padding: calc(1.2 * var(--u)) 0 0; }
 #stage[data-skin=note] #mTime { order: 1; font-size: calc(4.8 * var(--u)); font-weight: 800; color: var(--rule); }
 #stage[data-skin=note] #mWeather { order: 2; } #stage[data-skin=note] #mDate { order: 3; }
 #stage[data-skin=note] #mWeather, #stage[data-skin=note] #mDate { border-left: 1px solid var(--rule); padding-left: calc(2 * var(--u)); }
 #stage[data-skin=note] #mast #mWeather .wicon { display: none; }
-#stage[data-skin=note] .r1 { order: 4; } #stage[data-skin=note] #mTitle { order: 5; font-size: calc(6.6 * var(--u)); color: var(--title); }
+#stage[data-skin=note] .r1 { order: 4; } #stage[data-skin=note] #mTitle { order: 5; font-size: calc(6.2 * var(--u)); line-height: 1.4; color: var(--title); }
 #stage[data-skin=note] .r2 { order: 6; } #stage[data-skin=note] #mState { order: 7; font-size: calc(2.1 * var(--u)); color: #8f8474; }
 #stage[data-skin=note] #mast .mrule { display: block; flex: 1; height: calc(.8 * var(--u)); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 #stage[data-skin=note] #grid, #stage[data-skin=note] #grid.equalTiles { grid-template-columns: 22fr 28fr 50fr; grid-template-rows: 1.25fr 1fr;
@@ -149,7 +149,7 @@
 /* ================= 세로로 세운 TV ================= */
 #stage.skin.portrait #mast { flex-wrap: wrap; height: calc(14 * var(--u)); align-content: center; row-gap: calc(.6 * var(--u)); }
 #stage.skin.portrait #grid { height: calc(100% - 14 * var(--u)); }
-#stage.skin.portrait .paper { max-width: 80%; font-size: calc(4 * var(--u)) !important; }
+#stage.skin.portrait .paper { max-width: 80%; font-size: calc(5.6 * var(--u)) !important; }
 #stage.portrait[data-skin=diary] #grid, #stage.portrait[data-skin=diary] #grid.equalTiles { grid-template-columns: 1fr 1fr; grid-template-rows: .75fr 1.5fr .85fr;
   grid-template-areas: "tasks agenda" "notes notes" "deco ink"; }
 #stage.portrait[data-skin=diary] [data-tile=notes] { border-left: 0; border-top: 1px solid var(--rule); }
@@ -160,3 +160,6 @@
 #stage.portrait[data-skin=note] .paper:nth-child(2) { margin-top: 0; }
 #stage.portrait[data-skin=starry] #grid, #stage.portrait[data-skin=starry] #grid.equalTiles { grid-template-columns: 1fr 1fr; grid-template-rows: .8fr .45fr .8fr 1.3fr;
   grid-template-areas: "clock clock" "tasks agenda" "ink agenda" "notes notes"; }
+
+/* 펜슬 메모는 칸 너비를 꽉 채우고 위쪽부터 보여 줌 */
+#stage.skin #grid .pencilPanel #mini { overflow: hidden; }
