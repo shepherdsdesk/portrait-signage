@@ -43,11 +43,30 @@
   .themes button { padding: 8px 0 10px; font-size: 14px; }
   .themes .sw { display: flex; justify-content: center; gap: 3px; margin-bottom: 6px; }
   .themes .sw i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.12); }
+
+  [hidden]{display:none!important}#tabs,.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#tabs{max-width:1100px;margin:12px auto 0;padding:0 16px}
+  #tabs button{flex:1}.controls{margin:.6em 0}.controls input{width:auto;max-width:100%}
+  .noteCompose{display:grid;grid-template-columns:1fr 1fr;gap:16px}textarea,select{font:inherit;color:inherit;padding:.6em;border:1px solid #ccd6d0;border-radius:8px}
+  textarea{width:100%;resize:vertical}#stickyInk{width:100%;height:120px;background:#faf8ed;touch-action:none;border:1px solid #ddd8c9;border-radius:8px}
+  .noteRow{padding:12px 0;border-top:1px solid #ddd;display:grid;grid-template-columns:minmax(100px,24%) 1fr;gap:12px}
+  .noteRow small{display:block;width:100%;color:#586558}.paper{padding:12px;color:#293126;overflow-wrap:anywhere;border-radius:3px 3px 12px 3px}.paper span{white-space:pre-wrap}.paper img,.inkThumb{display:block;max-width:100%;max-height:90px;object-fit:contain}
+  #msg:not(:empty){background:#243652;color:white;padding:10px;z-index:4}
+  @media(max-width:600px){.noteCompose,.noteRow{grid-template-columns:1fr}main{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" id="secret" href="#">상황판 편집</a></nav>
-<main id="main">
+<div id="tabs"></div><main id="main"><section class="card wide" data-tab="메모"><h2>포스트잇</h2>
+  <div class="noteCompose"><div><textarea id="stickyText" rows="3" maxlength="240" aria-label="포스트잇 내용" placeholder="기억할 내용을 적으세요"></textarea>
+  <div class="controls"><label>종이 색 <select id="paperColor"><option value="lemon">노랑</option><option value="sky">하늘</option><option value="sage">연두</option><option value="rose">분홍</option></select></label>
+  <label>표시 위치 <select id="scope"><option value="public">TV와 이 기기</option><option value="local">이 기기에서만</option></select></label></div></div>
+  <div><canvas width="320" height="144" id="stickyInk" aria-label="포스트잇 손글씨 입력"></canvas>
+  <div class="controls"><button id="eraseInk">손글씨 지우기</button><button class="on" id="pinNote">붙이기</button></div></div></div>
+  <div class="controls"><button id="wallMode">메모 벽 열기</button></div>
+  <div id="stickyList"></div></section>
+<section class="card" data-tab="오늘"><h2>하루 마감</h2><div id="reviewJobs"></div></section><section class="card" data-tab="설정"><h2>선택 칸</h2><select id="slotChoice" aria-label="선택 칸"><option value="dday">다가오는 행사</option><option value="photo">사진 액자</option></select><p><label>액자 사진 <input id="frameUpload" type="file" accept="image/*"></label></p><button id="frameClear">사진 지우기</button></section><section class="card" data-tab="오늘"><h2>회의 안건</h2><textarea id="agendaInput" maxlength="420" rows="3" aria-label="회의 안건" placeholder="한 줄에 한 안건씩 입력"></textarea><div class="controls"><button id="meetingStart">회의 시작</button><button id="officeReturn">사무실 복귀</button></div></section>
+<section class="card" data-tab="오늘"><h2>반복 사역 준비표</h2><div class="row"><select id="routineDay" aria-label="반복 요일"></select><input id="routineTitle" maxlength="100" placeholder="예: 금요기도회 찬양팀 전달"><button id="routineAdd">추가</button></div><ul id="routineList"></ul></section>
+
   <section class="card"><h2>TV 화면</h2>
     <div class="states" id="rot" style="grid-template-columns:repeat(3,1fr)"></div>
     <div class="themes" id="themes"></div>
@@ -71,10 +90,6 @@
     <div class="row"><input id="back" type="time"><button id="backClear" style="flex:0 0 72px">지움</button></div>
     <div class="empty">복귀 시간을 넣으면 TV에 "15:00 복귀"로 표시됩니다</div>
   </section>
-  <section class="card"><h2>전달 메모</h2>
-    <div class="row"><input id="noteText" placeholder="예: 3시에 ○○집사님 전화 요청"><button class="go" id="noteAdd">추가</button></div>
-    <ul id="notes"></ul>
-  </section>
   <section class="card"><h2>일정</h2>
     <div class="row"><input id="evDate" type="date"><input id="evTime" type="time"></div>
     <div class="row"><input id="evTitle" placeholder="일정 내용"><button class="go" id="evAdd">추가</button></div>
@@ -95,6 +110,9 @@
 <script type="module">
 import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, THEMES, dayKey, ddayText, uid } from './common.js';
 
+import { initEditor } from './editor-studio.js';
+import { db } from './common.js';
+import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const key = loadKey();
@@ -104,18 +122,38 @@ const ref = dashRef(key);
 let dash = structuredClone(EMPTY_DASH);
 const msg = t => { $('msg').textContent = t || ''; };
 
-async function save() {
-  // 30일 지난 일정·D-day는 자동 정리
-  const old = new Date(); old.setDate(old.getDate() - 30); const ok = dayKey(old);
-  dash.events = dash.events.filter(e => e.date >= ok);
-  dash.ddays = dash.ddays.filter(d => d.date >= ok);
-  dash.notes = dash.notes.slice(-30);
-  render();
-  // 맥 단축어가 보내는 캘린더(calText·calAt)는 건드리지 않고 나머지만 저장
-  const { calText, calAt, ...rest } = dash;
-  try { await setDoc(ref, rest, { merge: true }); msg('저장됨 ✓'); setTimeout(() => msg(''), 1500); }
-  catch (e) { msg('저장 실패 — ' + (e.code || e.message)); }
+let baseline=structuredClone(dash);
+async function change(mutator){
+  await runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);
+    const data={...structuredClone(EMPTY_DASH),...(snap.data()||{})};
+    const before=JSON.stringify(data);
+    mutator(data);
+    if(JSON.stringify(data)!==before)tx.set(ref,data,{merge:true});
+  });
 }
+const renderStudio=initEditor({key,getDash:()=>dash,change,msg});
+async function save(){
+  const before=baseline, after=structuredClone(dash);
+  baseline=structuredClone(after);
+  try{
+    await change(data=>{
+      for(const k of Object.keys(after)){
+        if(JSON.stringify(before[k])===JSON.stringify(after[k]))continue;
+        if(Array.isArray(after[k])&&Array.isArray(before[k])){
+          const old=new Map(before[k].map(v=>[v.id,v])),next=new Map(after[k].map(v=>[v.id,v]));
+          const current=(data[k]||[]).filter(v=>!old.has(v.id)||next.has(v.id));
+          for(const v of after[k]){
+            if(JSON.stringify(old.get(v.id))===JSON.stringify(v))continue;
+            const i=current.findIndex(x=>x.id===v.id);if(i>=0)current[i]=v;else if(!old.has(v.id))current.push(v);
+          }
+          data[k]=current;
+        }else data[k]=after[k];
+      }
+    }); msg('저장됨');setTimeout(()=>msg(''),1500);
+  }catch(e){baseline=before;msg('저장 실패 · '+e.message)}
+}
+function inkImage(src){const img=el('img','inkThumb');img.src=src;img.alt='원래 손글씨';return img;}
 function btn(text, cls, fn) { const b = el('button', cls, text); b.onclick = fn; return b; }
 const fmt = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`; };
 
@@ -147,16 +185,13 @@ function render() {
   // 상태
   $('states').replaceChildren(...STATES.map(s => btn(s, dash.status.state === s ? 'on' : '', () => { dash.status.state = s; save(); })));
   if (document.activeElement !== $('back')) $('back').value = dash.status.back || '';
-  // 전달 메모
-  $('notes').replaceChildren(...(dash.notes.length ? [...dash.notes].reverse().map(n => {
-    const li = el('li'); li.append(el('span', 't', n.text), btn('삭제', 'x', () => { dash.notes = dash.notes.filter(x => x.id !== n.id); save(); })); return li;
-  }) : [el('li', 'empty', '메모 없음')]));
+  renderStudio();
   // 일정 (오늘부터)
   const today = dayKey(new Date());
   const evs = dash.events.filter(e => e.date >= today).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   $('events').replaceChildren(...(evs.length ? evs.map(e => {
     const li = el('li'); li.append(el('span', 's', fmt(e.date) + (e.time ? ' ' + e.time : '')), el('span', 't', e.title),
-      btn('삭제', 'x', () => { dash.events = dash.events.filter(x => x.id !== e.id); save(); })); return li;
+      btn('삭제', 'x', () => { dash.events = dash.events.filter(x => x.id !== e.id); save(); })); if(e.ink)li.append(inkImage(e.ink));return li;
   }) : [el('li', 'empty', '다가오는 일정 없음')]));
   // D-day
   const dds = [...dash.ddays].sort((a, b) => a.date.localeCompare(b.date));
@@ -174,7 +209,7 @@ function render() {
       b.append(btn('◀', '', () => { if (ci > 0) { t.state = order[ci - 1]; save(); } }),
                btn('▶', '', () => { if (ci < 2) { t.state = order[ci + 1]; save(); } }),
                btn('삭제', 'x', () => { dash.tasks = dash.tasks.filter(x => x.id !== t.id); save(); }));
-      c.append(b); col.append(c);
+      if(t.ink)c.append(inkImage(t.ink)); c.append(b); col.append(c);
     });
     return col;
   }));
@@ -188,11 +223,10 @@ $('secret').onclick = e => { e.preventDefault(); const now = Date.now(); taps = 
 $('back').onchange = () => { dash.status.back = $('back').value; save(); };
 $('backClear').onclick = () => { dash.status.back = ''; save(); };
 const enter = (id, fn) => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) fn(); });
-function addNote() { const t = $('noteText').value.trim(); if (!t) return; dash.notes.push({ id: uid(), text: t }); $('noteText').value = ''; save(); }
 function addEvent() { const t = $('evTitle').value.trim(), d = $('evDate').value; if (!t || !d) { msg('날짜와 내용을 넣어 주세요'); return; } dash.events.push({ id: uid(), date: d, time: $('evTime').value, title: t }); $('evTitle').value = ''; $('evTime').value = ''; save(); }
 function addDday() { const t = $('ddTitle').value.trim(), d = $('ddDate').value; if (!t || !d) { msg('이름과 날짜를 넣어 주세요'); return; } dash.ddays.push({ id: uid(), title: t, date: d }); $('ddTitle').value = ''; $('ddDate').value = ''; save(); }
 function addTask() { const t = $('taskTitle').value.trim(); if (!t) return; dash.tasks.push({ id: uid(), title: t, state: 'todo' }); $('taskTitle').value = ''; save(); }
-$('noteAdd').onclick = addNote; enter('noteText', addNote);
+
 $('evAdd').onclick = addEvent; enter('evTitle', addEvent);
 $('ddAdd').onclick = addDday; enter('ddTitle', addDday);
 $('taskAdd').onclick = addTask; enter('taskTitle', addTask);
@@ -201,9 +235,11 @@ $('evDate').value = dayKey(new Date());
 onSnapshot(ref, snap => {
   const d = snap.exists() ? snap.data() : {};
   dash = { ...structuredClone(EMPTY_DASH), ...d, status: { ...EMPTY_DASH.status, ...(d.status || {}) } };
+  baseline=structuredClone(dash);
   render();
 }, e => msg('연결 실패 — ' + e.code));
 render();
 </script>
 </body>
 </html>
+
