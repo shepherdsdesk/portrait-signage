@@ -6,139 +6,237 @@
 <title>사무실 보드</title>
 <style>
   * { box-sizing: border-box; cursor: none; }
-  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #1c2330; color: #e9edf4;
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #141a24; color: #e9edf4;
     font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
-  #wrap { display: flex; width: 100%; height: 100%; }
-  #side { flex: 1; display: flex; flex-direction: column; padding: 4.5vh 2.6vw; min-width: 0; }
-  .block { padding: 3.2vh 0; border-bottom: 1px solid #343e50; }
-  .block:first-child { padding-top: 0; }
-  .label { font-size: 1.6vh; letter-spacing: .25em; color: #8592a8; margin-bottom: 1.2vh; }
-  #time { font-size: 11vh; font-weight: 300; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  #date { font-size: 2.8vh; margin-top: 1.6vh; color: #c4ccda; }
-  #temp { font-size: 6vh; font-weight: 300; line-height: 1; }
-  #sky { font-size: 2.6vh; margin-top: 1.2vh; color: #c4ccda; }
-  #range { font-size: 2.2vh; margin-top: .8vh; color: #8592a8; }
-  #pages { display: flex; gap: 1vh; }
-  #pages span { flex: 1; height: 4.4vh; border-radius: .8vh; background: #2a3344; display: flex; align-items: center;
-    justify-content: center; font-size: 2vh; color: #8592a8; }
-  #pages span.on { background: #e9edf4; color: #1c2330; font-weight: 700; }
-  #pair { margin-top: auto; display: flex; align-items: center; gap: 1.6vh; padding-top: 3vh; }
-  #qr { width: 12vh; height: 12vh; background: #fff; border-radius: .8vh; padding: .6vh; flex: none; }
-  #qr img, #qr svg { width: 100%; height: 100%; display: block; }
-  #pairText { font-size: 1.7vh; line-height: 1.6; color: #8592a8; }
-  #memo { flex: none; height: 100%; position: relative; background: #fbfaf6; }
-  #memo canvas { position: absolute; left: 0; top: 0; }
-  #status { position: absolute; right: 1.4vh; bottom: 1.2vh; font-size: 1.5vh; color: #b3ad9c; }
-  #credit { font-size: 1.4vh; color: #5d687c; margin-top: 1.4vh; }
+  /* 3칸 × 2줄, 모든 칸 같은 크기·같은 간격 */
+  #grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 1.6vh;
+    width: 100%; height: 100%; padding: 1.6vh; }
+  .panel { background: #1e2633; border-radius: 1.4vh; padding: 2.6vh 2.4vh; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .title { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.7vh; letter-spacing: .2em;
+    color: #8592a8; margin-bottom: 1.8vh; flex: none; }
+  .title b { font-weight: 600; letter-spacing: .05em; color: #c4ccda; }
+  .muted { color: #6f7b90; }
+  .empty { color: #5d687c; font-size: 2vh; }
+
+  /* 1. 시계 */
+  #time { font-size: 12vh; font-weight: 300; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  #date { font-size: 2.6vh; margin-top: 1.4vh; color: #c4ccda; }
+  #weather { margin-top: auto; display: flex; align-items: baseline; gap: 1.6vh; border-top: 1px solid #2f394a; padding-top: 2vh; }
+  #temp { font-size: 5.4vh; font-weight: 300; }
+  #sky { font-size: 2.2vh; color: #c4ccda; }
+  #range { font-size: 1.8vh; color: #8592a8; margin-top: .6vh; }
+
+  /* 2. 이번 주 */
+  #week { display: grid; grid-template-rows: repeat(7, 1fr); flex: 1; min-height: 0; }
+  .day { display: grid; grid-template-columns: 9vh 1fr; align-items: center; border-top: 1px solid #2a3344; min-height: 0; }
+  .day:first-child { border-top: 0; }
+  .day .d { font-size: 1.9vh; color: #8592a8; }
+  .day.today .d { color: #e9edf4; font-weight: 700; }
+  .day.today { background: #273142; border-radius: .8vh; border-top-color: transparent; }
+  .day.today + .day { border-top-color: transparent; }
+  .day .ev { font-size: 1.9vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 1vh; }
+  .day .ev span { color: #8592a8; margin-right: .6vh; }
+
+  /* 3. 내 상태 */
+  #state { display: flex; align-items: center; gap: 1.6vh; font-size: 5.4vh; font-weight: 600; }
+  #state i { width: 2.2vh; height: 2.2vh; border-radius: 50%; display: inline-block; }
+  #back { font-size: 2.2vh; color: #c4ccda; margin-top: 1vh; min-height: 2.6vh; }
+  #notes { margin-top: 2.2vh; border-top: 1px solid #2f394a; padding-top: 1.8vh; display: flex; flex-direction: column; gap: 1.2vh; min-height: 0; }
+  .note { font-size: 2vh; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note::before { content: '· '; color: #8592a8; }
+
+  /* 4. D-day */
+  .dd { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 1.4vh 0; border-top: 1px solid #2a3344; }
+  .dd:first-child { border-top: 0; }
+  .dd .n { font-size: 2.2vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dd .c { font-size: 3vh; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dd .c.soon { color: #f0b45c; }
+
+  /* 5. 업무 보드 */
+  #tasks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2vh; flex: 1; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: .9vh; min-height: 0; overflow: hidden; }
+  .col h4 { margin: 0 0 .4vh; font-size: 1.7vh; font-weight: 600; color: #8592a8; display: flex; justify-content: space-between; }
+  .card { background: #273142; border-radius: .8vh; padding: 1vh 1.1vh; font-size: 1.8vh; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .col.done .card { color: #6f7b90; text-decoration: line-through; }
+
+  /* 6. 펜슬 메모 (작게) */
+  #mini { flex: 1; position: relative; min-height: 0; }
+  #mini canvas { position: absolute; border-radius: .6vh; }
+
+  /* 펜슬 메모 전체 화면 */
+  #full { position: fixed; inset: 0; background: #141a24; display: flex; align-items: center; justify-content: center; opacity: 0;
+    pointer-events: none; transition: opacity .5s; }
+  #full.on { opacity: 1; }
+  #full .box { position: relative; }
+  #full canvas { position: absolute; left: 0; top: 0; border-radius: 1vh; }
+  #full .tag { position: absolute; left: 0; top: -4vh; font-size: 1.8vh; letter-spacing: .2em; color: #8592a8; }
+  #status { position: fixed; right: 2vh; bottom: 1vh; font-size: 1.4vh; color: #8592a8; }
+  #pair { display: flex; align-items: center; gap: 1.4vh; margin-top: 1.4vh; flex: none; }
+  #qr { width: 7vh; height: 7vh; background: #fff; border-radius: .6vh; padding: .4vh; flex: none; }
+  #qr svg { width: 100%; height: 100%; display: block; }
+  #pairText { font-size: 1.4vh; line-height: 1.5; color: #6f7b90; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
-<div id="wrap">
-  <aside id="side">
-    <div class="block">
-      <div id="time">--:--</div>
-      <div id="date"></div>
-    </div>
-    <div class="block">
-      <div class="label">WEATHER · 분당</div>
-      <div id="temp">--°</div>
-      <div id="sky">날씨 불러오는 중</div>
-      <div id="range"></div>
-    </div>
-    <div class="block">
-      <div class="label">MEMO</div>
-      <div id="pages"></div>
-    </div>
-    <div id="pair">
-      <div id="qr"></div>
-      <div id="pairText">아이패드 카메라로<br>QR을 찍으면<br>펜슬 메모가 연결됩니다</div>
-    </div>
-    <div id="credit">만든 사람 촌놈루니</div>
-  </aside>
-  <main id="memo"><canvas id="paper"></canvas><canvas id="ink"></canvas><div id="status">연결 중…</div></main>
+<div id="grid">
+  <section class="panel">
+    <div id="time">--:--</div>
+    <div id="date"></div>
+    <div id="weather"><div id="temp">--°</div><div><div id="sky">날씨 불러오는 중</div><div id="range"></div></div></div>
+  </section>
+  <section class="panel"><div class="title">이번 주 일정 <b id="weekLabel"></b></div><div id="week"></div></section>
+  <section class="panel"><div class="title">내 상태</div><div id="state"><i></i><span>-</span></div><div id="back"></div>
+    <div class="title" style="margin:2.4vh 0 0">전달 메모</div><div id="notes"></div></section>
+  <section class="panel"><div class="title">D-DAY</div><div id="ddays"></div></section>
+  <section class="panel"><div class="title">업무 보드</div><div id="tasks"></div></section>
+  <section class="panel"><div class="title">펜슬 메모 <b id="miniPage"></b></div><div id="mini"><canvas id="miniPaper"></canvas><canvas id="miniInk"></canvas></div>
+    <div id="pair"><div id="qr"></div><div id="pairText">아이패드 카메라로 QR을 찍으면<br>펜슬 메모가 연결됩니다</div></div></section>
 </div>
+<div id="full"><div class="box" id="fullBox"><div class="tag" id="fullTag">펜슬 메모</div><canvas id="fullPaper"></canvas><canvas id="fullInk"></canvas></div></div>
+<div id="status">연결 중…</div>
 <script src="../firebase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script type="module">
-import { refs, loadKey, newKey, saveKey, setDoc, onSnapshot, query, where, drawStroke, drawPaper, fitCanvas, RATIO, PAGES } from './common.js';
+import { refs, dashRef, loadKey, newKey, saveKey, setDoc, onSnapshot, query, where, drawStroke, drawPaper, fitCanvas,
+  RATIO, PAGES, EMPTY_DASH, weekDays, dayKey, ddayText } from './common.js';
 
 const $ = id => document.getElementById(id);
-
-/* ---------- 시계 ---------- */
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const FULL_MS = 90 * 1000;              // 마지막 필기 후 전체 화면 유지 시간
+
+/* ---------- 1. 시계·날씨 ---------- */
+let lastDay = '';
 function tick() {
   const d = new Date();
   $('time').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  $('date').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
+  $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
+  if (dayKey(d) !== lastDay) { lastDay = dayKey(d); renderDash(); }   // 자정이 지나면 일정·D-day 갱신
 }
-tick(); setInterval(tick, 1000);
-
-/* ---------- 날씨 (Open-Meteo, 키 필요 없음) ---------- */
 const SKY = c => c === 0 ? '맑음' : c <= 2 ? '구름 조금' : c === 3 ? '흐림' : c <= 48 ? '안개' : c <= 57 ? '이슬비'
   : c <= 67 ? '비' : c <= 77 ? '눈' : c <= 82 ? '소나기' : c <= 86 ? '눈보라' : '뇌우';
 async function weather() {
   try {
-    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.38&longitude=127.12&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1');
-    const w = await r.json();
+    const w = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.38&longitude=127.12&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1')).json();
     $('temp').textContent = Math.round(w.current.temperature_2m) + '°';
-    $('sky').textContent = SKY(w.current.weather_code);
-    $('range').textContent = `최저 ${Math.round(w.daily.temperature_2m_min[0])}° · 최고 ${Math.round(w.daily.temperature_2m_max[0])}° · 강수 ${w.daily.precipitation_probability_max[0]}%`;
-  } catch (e) { $('sky').textContent = '날씨 정보를 받지 못했습니다'; }
+    $('sky').textContent = '분당 · ' + SKY(w.current.weather_code);
+    $('range').textContent = `${Math.round(w.daily.temperature_2m_min[0])}° / ${Math.round(w.daily.temperature_2m_max[0])}° · 강수 ${w.daily.precipitation_probability_max[0]}%`;
+  } catch (e) { $('sky').textContent = '날씨 정보 없음'; }
 }
-weather(); setInterval(weather, 15 * 60 * 1000);
 
-/* ---------- 메모 화면 ---------- */
+/* ---------- 2~5. 상황판 ---------- */
+let dash = EMPTY_DASH;
+const STATE_COLOR = { '사무실': '#5cc489', '외근': '#f0b45c', '심방': '#6fa8f0', '회의': '#b48cf0', '휴무': '#8592a8' };
+function renderDash() {
+  // 이번 주
+  const days = weekDays(), today = dayKey(new Date());
+  $('weekLabel').textContent = `${days[0].getMonth() + 1}.${days[0].getDate()} – ${days[6].getMonth() + 1}.${days[6].getDate()}`;
+  $('week').replaceChildren(...days.map(d => {
+    const k = dayKey(d), row = el('div', 'day' + (k === today ? ' today' : ''));
+    row.append(el('div', 'd', ` ${DAYS[d.getDay()]} ${d.getDate()}`));
+    const evs = (dash.events || []).filter(e => e.date === k).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+    const box = el('div', 'ev');
+    if (!evs.length) box.append(el('span', 'muted', ''));
+    evs.forEach((e, i) => { if (i) box.append(' · '); if (e.time) box.append(el('span', '', e.time)); box.append(e.title); });
+    row.append(box); return row;
+  }));
+  // 내 상태 + 전달 메모
+  const st = dash.status || {};
+  $('state').querySelector('i').style.background = STATE_COLOR[st.state] || '#8592a8';
+  $('state').querySelector('span').textContent = st.state || '-';
+  $('back').textContent = st.back ? st.back + ' 복귀' : '';
+  const notes = (dash.notes || []).slice(-5).reverse();
+  $('notes').replaceChildren(...(notes.length ? notes.map(n => el('div', 'note', n.text)) : [el('div', 'empty', '메모 없음')]));
+  // D-day (지난 일정은 숨김, 가까운 순 5개)
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const dd = (dash.ddays || []).filter(d => new Date(d.date + 'T00:00:00') >= t0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+  $('ddays').replaceChildren(...(dd.length ? dd.map(d => {
+    const r = el('div', 'dd'), txt = ddayText(d.date);
+    r.append(el('div', 'n', d.title), el('div', 'c' + (/^D-(DAY|[0-7])$/.test(txt) ? ' soon' : ''), txt)); return r;
+  }) : [el('div', 'empty', '등록된 D-day 없음')]));
+  // 업무 보드
+  const cols = [['todo', '할 일'], ['doing', '진행'], ['done', '완료']];
+  $('tasks').replaceChildren(...cols.map(([k, name]) => {
+    const items = (dash.tasks || []).filter(t => t.state === k);
+    const c = el('div', 'col ' + k), h = el('h4'); h.append(name, el('span', '', String(items.length)));
+    c.append(h, ...items.slice(0, 7).map(t => el('div', 'card', t.title)));
+    return c;
+  }));
+}
+
+/* ---------- 6. 펜슬 메모 ---------- */
 let key = loadKey();
 if (!key) { key = newKey(); saveKey(key); }
 const { board, strokes } = refs(key);
-let page = 1, list = [], live = null, unsub = null;
-let paper, ink;
+let page = 1, list = [], live = null, unsub = null, hideTimer = null, mini, full, ready = false;
 
 function layout() {
-  const h = innerHeight, w = Math.min(Math.round(h * RATIO), Math.round(innerWidth * 0.78));
-  const hh = Math.round(w / RATIO);
-  $('memo').style.width = w + 'px'; $('memo').style.height = hh + 'px'; $('memo').style.marginTop = Math.round((h - hh) / 2) + 'px';
-  paper = fitCanvas($('paper'), w, hh); ink = fitCanvas($('ink'), w, hh);
-  drawPaper(paper.ctx, paper.W, paper.H);
-  render();
+  const mb = $('mini').getBoundingClientRect();
+  let w = mb.width, h = w / RATIO; if (h > mb.height) { h = mb.height; w = h * RATIO; }
+  w = Math.floor(w); h = Math.floor(h);
+  mini = { paper: fitCanvas($('miniPaper'), w, h), ink: fitCanvas($('miniInk'), w, h) };
+  for (const c of [$('miniPaper'), $('miniInk')]) { c.style.left = Math.floor((mb.width - w) / 2) + 'px'; c.style.top = '0px'; }
+  let fh = Math.floor(innerHeight * 0.88), fw = Math.floor(fh * RATIO);
+  if (fw > innerWidth * 0.94) { fw = Math.floor(innerWidth * 0.94); fh = Math.floor(fw / RATIO); }
+  $('fullBox').style.width = fw + 'px'; $('fullBox').style.height = fh + 'px';
+  full = { paper: fitCanvas($('fullPaper'), fw, fh), ink: fitCanvas($('fullInk'), fw, fh) };
+  drawPaper(mini.paper.ctx, mini.paper.W, mini.paper.H);
+  drawPaper(full.paper.ctx, full.paper.W, full.paper.H);
+  renderInk();
 }
-function render() {
-  const { ctx, W, H } = ink;
-  ctx.clearRect(0, 0, W, H);
-  list.forEach(s => drawStroke(ctx, s, W, H));
-  if (live && live.page === page) drawStroke(ctx, live, W, H);
+function renderInk() {
+  for (const v of [mini, full]) {
+    if (!v) continue;
+    const { ctx, W, H } = v.ink;
+    ctx.clearRect(0, 0, W, H);
+    list.forEach(s => drawStroke(ctx, s, W, H));
+    if (live && live.page === page) drawStroke(ctx, live, W, H);
+  }
+  $('miniPage').textContent = page + ' / ' + PAGES;
+  $('fullTag').textContent = '펜슬 메모 · ' + page;
 }
-function showPages() {
-  $('pages').replaceChildren(...Array.from({ length: PAGES }, (_, i) => {
-    const s = document.createElement('span'); s.textContent = i + 1; if (i + 1 === page) s.className = 'on'; return s;
-  }));
+function showFull() {                   // 필기가 들어오면 크게 보여 주고, 잠잠해지면 상황판으로
+  if (!ready) return;
+  $('full').classList.add('on');
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => $('full').classList.remove('on'), FULL_MS);
 }
 function watchPage() {
   if (unsub) unsub();
+  let first = true;
   unsub = onSnapshot(query(strokes, where('page', '==', page)), snap => {
     list = snap.docs.map(d => d.data()).sort((a, b) => (a.t || 0) - (b.t || 0));
-    render();
+    renderInk();
+    if (!first) showFull();
+    first = false;
     $('status').textContent = '';
-  }, e => { $('status').textContent = '메모를 불러오지 못했습니다 (' + e.code + ')'; });
+  }, e => { $('status').textContent = '메모 연결 실패 (' + e.code + ')'; });
 }
 
-// QR: 아이패드가 열 주소
 const padUrl = new URL('pad.html?k=' + key, location.href).href;
-try {
-  const q = qrcode(0, 'M'); q.addData(padUrl); q.make();
-  $('qr').innerHTML = q.createSvgTag({ margin: 0, scalable: true });
-} catch (e) { $('qr').hidden = true; $('pairText').textContent = '아이패드에서 열 주소: ' + padUrl; }
+try { const q = qrcode(0, 'M'); q.addData(padUrl); q.make(); $('qr').innerHTML = q.createSvgTag({ margin: 0, scalable: true }); }
+catch (e) { $('qr').hidden = true; $('pairText').textContent = '아이패드 주소: ' + padUrl; }
 
 onSnapshot(board, snap => {
   if (!snap.exists()) { setDoc(board, { page: 1, live: null }).catch(() => {}); return; }
   const d = snap.data();
   const p = Math.min(PAGES, Math.max(1, Number(d.page) || 1));
   live = d.live || null;
-  if (p !== page) { page = p; showPages(); list = []; render(); watchPage(); }
-  else render();
+  if (p !== page) { page = p; list = []; watchPage(); showFull(); }
+  else if (live) showFull();
+  renderInk();
+  ready = true;
 }, e => { $('status').textContent = '연결 실패 — Firestore 규칙을 확인하세요 (' + e.code + ')'; });
 
-showPages(); layout(); watchPage();
+onSnapshot(dashRef(key), snap => {
+  dash = snap.exists() ? { ...EMPTY_DASH, ...snap.data() } : EMPTY_DASH;
+  renderDash();
+}, e => { $('status').textContent = '상황판 연결 실패 (' + e.code + ')'; });
+
+tick(); setInterval(tick, 1000);
+weather(); setInterval(weather, 15 * 60 * 1000);
+renderDash(); layout(); watchPage();
 addEventListener('resize', layout);
 </script>
 </body>

@@ -62,6 +62,9 @@ service cloud.firestore {
           && request.resource.data.points.size() <= 6000;
         allow update: if false;
       }
+      match /data/{id} {
+        allow read, write: if okKey() && id == 'dash';
+      }
     }
   }
 }

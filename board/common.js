@@ -85,3 +85,20 @@ export function hits(s, x, y, r) {
   }
   return false;
 }
+
+/* ---------- 상황판 데이터 (boards/{key}/data/dash 한 문서) ---------- */
+export function dashRef(key) { return doc(db, 'boards', key, 'data', 'dash'); }
+export const EMPTY_DASH = { status: { state: '사무실', back: '' }, notes: [], ddays: [], events: [], tasks: [] };
+export const STATES = ['사무실', '외근', '심방', '회의', '휴무'];
+export function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+export function weekDays(base = new Date()) {
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => { const x = new Date(mon); x.setDate(mon.getDate() + i); return x; });
+}
+export function ddayText(dateStr) {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const n = Math.round((new Date(dateStr + 'T00:00:00') - t) / 86400000);
+  return n === 0 ? 'D-DAY' : n > 0 ? 'D-' + n : 'D+' + (-n);
+}
+export const uid = () => Math.random().toString(36).slice(2, 10);

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="상황판 편집">
+<title>상황판 편집</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef1f5; color: #243652; font: 16px/1.45 -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  nav { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px;
+    padding-top: max(10px, env(safe-area-inset-top)); background: #fff; border-bottom: 1px solid #dde2ea; }
+  nav a { display: block; text-align: center; padding: 11px 0; border-radius: 10px; background: #eef1f6; color: #3a4a66; text-decoration: none; font-weight: 600; }
+  nav a.on { background: #243652; color: #fff; }
+  main { max-width: 1100px; margin: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+  .card { background: #fff; border: 1px solid #e0e5ed; border-radius: 14px; padding: 16px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  input { padding: 10px; border: 1px solid #d9e1ee; border-radius: 10px; background: #fbfcfe; font: inherit; color: inherit; width: 100%; }
+  button { padding: 10px 12px; border: 0; border-radius: 10px; background: #eef1f6; color: #3a4a66; font: inherit; font-weight: 600; }
+  button.go { background: #243652; color: #fff; flex: 0 0 72px; }
+  button.on { background: #243652; color: #fff; }
+  .states { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+  .states button { padding: 10px 0; white-space: nowrap; font-size: 15px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #edf0f4; }
+  li:first-child { border-top: 0; }
+  li .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  li .s { color: #7a8599; font-size: 14px; flex: none; }
+  li button { padding: 6px 10px; font-size: 14px; }
+  li button.x { background: #fbeeee; color: #a94444; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cols h3 { font-size: 14px; color: #7a8599; margin: 4px 0 6px; }
+  .task { background: #f4f6fa; border-radius: 10px; padding: 8px; margin-bottom: 6px; font-size: 14px; }
+  .task .b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .task .b button { padding: 5px 0; font-size: 13px; }
+  .empty { color: #9aa4b5; font-size: 14px; }
+  #msg { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); text-align: center; color: #7a8599; font-size: 13px; pointer-events: none; }
+  .wide { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" href="#">상황판 편집</a></nav>
+<main id="main">
+  <section class="card"><h2>내 상태</h2>
+    <div class="states" id="states"></div>
+    <div class="row"><input id="back" type="time"><button id="backClear" style="flex:0 0 72px">지움</button></div>
+    <div class="empty">복귀 시간을 넣으면 TV에 "15:00 복귀"로 표시됩니다</div>
+  </section>
+  <section class="card"><h2>전달 메모</h2>
+    <div class="row"><input id="noteText" placeholder="예: 3시에 ○○집사님 전화 요청"><button class="go" id="noteAdd">추가</button></div>
+    <ul id="notes"></ul>
+  </section>
+  <section class="card"><h2>일정</h2>
+    <div class="row"><input id="evDate" type="date"><input id="evTime" type="time"></div>
+    <div class="row"><input id="evTitle" placeholder="일정 내용"><button class="go" id="evAdd">추가</button></div>
+    <ul id="events"></ul>
+  </section>
+  <section class="card"><h2>D-day</h2>
+    <div class="row"><input id="ddTitle" placeholder="예: 성탄 행사"><input id="ddDate" type="date" style="flex:0 0 150px"></div>
+    <div class="row"><button class="go" id="ddAdd" style="flex:1">추가</button></div>
+    <ul id="ddays"></ul>
+  </section>
+  <section class="card wide"><h2>업무 보드</h2>
+    <div class="row"><input id="taskTitle" placeholder="할 일 추가"><button class="go" id="taskAdd">추가</button></div>
+    <div class="cols" id="tasks"></div>
+  </section>
+</main>
+<div id="msg"></div>
+<script src="../firebase-config.js"></script>
+<script type="module">
+import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, dayKey, ddayText, uid } from './common.js';
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const key = loadKey();
+if (!key) { location.href = 'pad.html'; throw 0; }
+$('toPad').href = 'pad.html?k=' + key;
+const ref = dashRef(key);
+let dash = structuredClone(EMPTY_DASH);
+const msg = t => { $('msg').textContent = t || ''; };
+
+async function save() {
+  // 30일 지난 일정·D-day는 자동 정리
+  const old = new Date(); old.setDate(old.getDate() - 30); const ok = dayKey(old);
+  dash.events = dash.events.filter(e => e.date >= ok);
+  dash.ddays = dash.ddays.filter(d => d.date >= ok);
+  dash.notes = dash.notes.slice(-30);
+  render();
+  try { await setDoc(ref, dash); msg('저장됨 ✓'); setTimeout(() => msg(''), 1500); }
+  catch (e) { msg('저장 실패 — ' + (e.code || e.message)); }
+}
+function btn(text, cls, fn) { const b = el('button', cls, text); b.onclick = fn; return b; }
+const fmt = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`; };
+
+function render() {
+  // 상태
+  $('states').replaceChildren(...STATES.map(s => btn(s, dash.status.state === s ? 'on' : '', () => { dash.status.state = s; save(); })));
+  if (document.activeElement !== $('back')) $('back').value = dash.status.back || '';
+  // 전달 메모
+  $('notes').replaceChildren(...(dash.notes.length ? [...dash.notes].reverse().map(n => {
+    const li = el('li'); li.append(el('span', 't', n.text), btn('삭제', 'x', () => { dash.notes = dash.notes.filter(x => x.id !== n.id); save(); })); return li;
+  }) : [el('li', 'empty', '메모 없음')]));
+  // 일정 (오늘부터)
+  const today = dayKey(new Date());
+  const evs = dash.events.filter(e => e.date >= today).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  $('events').replaceChildren(...(evs.length ? evs.map(e => {
+    const li = el('li'); li.append(el('span', 's', fmt(e.date) + (e.time ? ' ' + e.time : '')), el('span', 't', e.title),
+      btn('삭제', 'x', () => { dash.events = dash.events.filter(x => x.id !== e.id); save(); })); return li;
+  }) : [el('li', 'empty', '다가오는 일정 없음')]));
+  // D-day
+  const dds = [...dash.ddays].sort((a, b) => a.date.localeCompare(b.date));
+  $('ddays').replaceChildren(...(dds.length ? dds.map(d => {
+    const li = el('li'); li.append(el('span', 't', d.title), el('span', 's', ddayText(d.date)),
+      btn('삭제', 'x', () => { dash.ddays = dash.ddays.filter(x => x.id !== d.id); save(); })); return li;
+  }) : [el('li', 'empty', '등록된 D-day 없음')]));
+  // 업무
+  const order = ['todo', 'doing', 'done'], names = { todo: '할 일', doing: '진행', done: '완료' };
+  $('tasks').replaceChildren(...order.map((k, ci) => {
+    const col = el('div'); col.append(el('h3', '', names[k]));
+    dash.tasks.filter(t => t.state === k).forEach(t => {
+      const c = el('div', 'task'); c.append(el('div', '', t.title));
+      const b = el('div', 'b');
+      b.append(btn('◀', '', () => { if (ci > 0) { t.state = order[ci - 1]; save(); } }),
+               btn('▶', '', () => { if (ci < 2) { t.state = order[ci + 1]; save(); } }),
+               btn('삭제', 'x', () => { dash.tasks = dash.tasks.filter(x => x.id !== t.id); save(); }));
+      c.append(b); col.append(c);
+    });
+    return col;
+  }));
+}
+
+$('back').onchange = () => { dash.status.back = $('back').value; save(); };
+$('backClear').onclick = () => { dash.status.back = ''; save(); };
+const enter = (id, fn) => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) fn(); });
+function addNote() { const t = $('noteText').value.trim(); if (!t) return; dash.notes.push({ id: uid(), text: t }); $('noteText').value = ''; save(); }
+function addEvent() { const t = $('evTitle').value.trim(), d = $('evDate').value; if (!t || !d) { msg('날짜와 내용을 넣어 주세요'); return; } dash.events.push({ id: uid(), date: d, time: $('evTime').value, title: t }); $('evTitle').value = ''; $('evTime').value = ''; save(); }
+function addDday() { const t = $('ddTitle').value.trim(), d = $('ddDate').value; if (!t || !d) { msg('이름과 날짜를 넣어 주세요'); return; } dash.ddays.push({ id: uid(), title: t, date: d }); $('ddTitle').value = ''; $('ddDate').value = ''; save(); }
+function addTask() { const t = $('taskTitle').value.trim(); if (!t) return; dash.tasks.push({ id: uid(), title: t, state: 'todo' }); $('taskTitle').value = ''; save(); }
+$('noteAdd').onclick = addNote; enter('noteText', addNote);
+$('evAdd').onclick = addEvent; enter('evTitle', addEvent);
+$('ddAdd').onclick = addDday; enter('ddTitle', addDday);
+$('taskAdd').onclick = addTask; enter('taskTitle', addTask);
+$('evDate').value = dayKey(new Date());
+
+onSnapshot(ref, snap => {
+  const d = snap.exists() ? snap.data() : {};
+  dash = { ...structuredClone(EMPTY_DASH), ...d, status: { ...EMPTY_DASH.status, ...(d.status || {}) } };
+  render();
+}, e => msg('연결 실패 — ' + e.code));
+render();
+</script>
+</body>
+</html>
