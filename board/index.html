@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>사무실 보드</title>
+<style>
+  * { box-sizing: border-box; cursor: none; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #1c2330; color: #e9edf4;
+    font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  #wrap { display: flex; width: 100%; height: 100%; }
+  #side { flex: 1; display: flex; flex-direction: column; padding: 4.5vh 2.6vw; min-width: 0; }
+  .block { padding: 3.2vh 0; border-bottom: 1px solid #343e50; }
+  .block:first-child { padding-top: 0; }
+  .label { font-size: 1.6vh; letter-spacing: .25em; color: #8592a8; margin-bottom: 1.2vh; }
+  #time { font-size: 11vh; font-weight: 300; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  #date { font-size: 2.8vh; margin-top: 1.6vh; color: #c4ccda; }
+  #temp { font-size: 6vh; font-weight: 300; line-height: 1; }
+  #sky { font-size: 2.6vh; margin-top: 1.2vh; color: #c4ccda; }
+  #range { font-size: 2.2vh; margin-top: .8vh; color: #8592a8; }
+  #pages { display: flex; gap: 1vh; }
+  #pages span { flex: 1; height: 4.4vh; border-radius: .8vh; background: #2a3344; display: flex; align-items: center;
+    justify-content: center; font-size: 2vh; color: #8592a8; }
+  #pages span.on { background: #e9edf4; color: #1c2330; font-weight: 700; }
+  #pair { margin-top: auto; display: flex; align-items: center; gap: 1.6vh; padding-top: 3vh; }
+  #qr { width: 12vh; height: 12vh; background: #fff; border-radius: .8vh; padding: .6vh; flex: none; }
+  #qr img, #qr svg { width: 100%; height: 100%; display: block; }
+  #pairText { font-size: 1.7vh; line-height: 1.6; color: #8592a8; }
+  #memo { flex: none; height: 100%; position: relative; background: #fbfaf6; }
+  #memo canvas { position: absolute; left: 0; top: 0; }
+  #status { position: absolute; right: 1.4vh; bottom: 1.2vh; font-size: 1.5vh; color: #b3ad9c; }
+  #credit { font-size: 1.4vh; color: #5d687c; margin-top: 1.4vh; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <aside id="side">
+    <div class="block">
+      <div id="time">--:--</div>
+      <div id="date"></div>
+    </div>
+    <div class="block">
+      <div class="label">WEATHER · 분당</div>
+      <div id="temp">--°</div>
+      <div id="sky">날씨 불러오는 중</div>
+      <div id="range"></div>
+    </div>
+    <div class="block">
+      <div class="label">MEMO</div>
+      <div id="pages"></div>
+    </div>
+    <div id="pair">
+      <div id="qr"></div>
+      <div id="pairText">아이패드 카메라로<br>QR을 찍으면<br>펜슬 메모가 연결됩니다</div>
+    </div>
+    <div id="credit">만든 사람 촌놈루니</div>
+  </aside>
+  <main id="memo"><canvas id="paper"></canvas><canvas id="ink"></canvas><div id="status">연결 중…</div></main>
+</div>
+<script src="../firebase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script type="module">
+import { refs, loadKey, newKey, saveKey, setDoc, onSnapshot, query, where, drawStroke, drawPaper, fitCanvas, RATIO, PAGES } from './common.js';
+
+const $ = id => document.getElementById(id);
+
+/* ---------- 시계 ---------- */
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+function tick() {
+  const d = new Date();
+  $('time').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  $('date').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
+}
+tick(); setInterval(tick, 1000);
+
+/* ---------- 날씨 (Open-Meteo, 키 필요 없음) ---------- */
+const SKY = c => c === 0 ? '맑음' : c <= 2 ? '구름 조금' : c === 3 ? '흐림' : c <= 48 ? '안개' : c <= 57 ? '이슬비'
+  : c <= 67 ? '비' : c <= 77 ? '눈' : c <= 82 ? '소나기' : c <= 86 ? '눈보라' : '뇌우';
+async function weather() {
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.38&longitude=127.12&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1');
+    const w = await r.json();
+    $('temp').textContent = Math.round(w.current.temperature_2m) + '°';
+    $('sky').textContent = SKY(w.current.weather_code);
+    $('range').textContent = `최저 ${Math.round(w.daily.temperature_2m_min[0])}° · 최고 ${Math.round(w.daily.temperature_2m_max[0])}° · 강수 ${w.daily.precipitation_probability_max[0]}%`;
+  } catch (e) { $('sky').textContent = '날씨 정보를 받지 못했습니다'; }
+}
+weather(); setInterval(weather, 15 * 60 * 1000);
+
+/* ---------- 메모 화면 ---------- */
+let key = loadKey();
+if (!key) { key = newKey(); saveKey(key); }
+const { board, strokes } = refs(key);
+let page = 1, list = [], live = null, unsub = null;
+let paper, ink;
+
+function layout() {
+  const h = innerHeight, w = Math.min(Math.round(h * RATIO), Math.round(innerWidth * 0.78));
+  const hh = Math.round(w / RATIO);
+  $('memo').style.width = w + 'px'; $('memo').style.height = hh + 'px'; $('memo').style.marginTop = Math.round((h - hh) / 2) + 'px';
+  paper = fitCanvas($('paper'), w, hh); ink = fitCanvas($('ink'), w, hh);
+  drawPaper(paper.ctx, paper.W, paper.H);
+  render();
+}
+function render() {
+  const { ctx, W, H } = ink;
+  ctx.clearRect(0, 0, W, H);
+  list.forEach(s => drawStroke(ctx, s, W, H));
+  if (live && live.page === page) drawStroke(ctx, live, W, H);
+}
+function showPages() {
+  $('pages').replaceChildren(...Array.from({ length: PAGES }, (_, i) => {
+    const s = document.createElement('span'); s.textContent = i + 1; if (i + 1 === page) s.className = 'on'; return s;
+  }));
+}
+function watchPage() {
+  if (unsub) unsub();
+  unsub = onSnapshot(query(strokes, where('page', '==', page)), snap => {
+    list = snap.docs.map(d => d.data()).sort((a, b) => (a.t || 0) - (b.t || 0));
+    render();
+    $('status').textContent = '';
+  }, e => { $('status').textContent = '메모를 불러오지 못했습니다 (' + e.code + ')'; });
+}
+
+// QR: 아이패드가 열 주소
+const padUrl = new URL('pad.html?k=' + key, location.href).href;
+try {
+  const q = qrcode(0, 'M'); q.addData(padUrl); q.make();
+  $('qr').innerHTML = q.createSvgTag({ margin: 0, scalable: true });
+} catch (e) { $('qr').hidden = true; $('pairText').textContent = '아이패드에서 열 주소: ' + padUrl; }
+
+onSnapshot(board, snap => {
+  if (!snap.exists()) { setDoc(board, { page: 1, live: null }).catch(() => {}); return; }
+  const d = snap.data();
+  const p = Math.min(PAGES, Math.max(1, Number(d.page) || 1));
+  live = d.live || null;
+  if (p !== page) { page = p; showPages(); list = []; render(); watchPage(); }
+  else render();
+}, e => { $('status').textContent = '연결 실패 — Firestore 규칙을 확인하세요 (' + e.code + ')'; });
+
+showPages(); layout(); watchPage();
+addEventListener('resize', layout);
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="펜슬 메모">
+<title>펜슬 메모</title>
+<style>
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #e9ecf1; color: #243652;
+    font: 15px/1.4 -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  #bar { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); background: #fff; border-bottom: 1px solid #dde2ea; }
+  #bar button { height: 44px; border: 0; border-radius: 10px; background: #eef1f6; color: #3a4a66; font: inherit; font-weight: 600; padding: 0; }
+  #bar button.on { background: #243652; color: #fff; }
+  #bar button.on .dot { box-shadow: 0 0 0 2px #fff; }
+  #bar .gap { visibility: hidden; }
+  .dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; vertical-align: middle; }
+  .line { display: inline-block; width: 22px; border-radius: 4px; background: currentColor; vertical-align: middle; }
+  #stage { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+  #sheet { position: relative; box-shadow: 0 2px 14px rgba(30,40,60,.12); border-radius: 6px; overflow: hidden; touch-action: none; }
+  #sheet canvas { position: absolute; left: 0; top: 0; touch-action: none; }
+  #msg { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 13px; color: #7a8599; pointer-events: none; }
+  #setup { max-width: 420px; margin: 18vh auto; background: #fff; border-radius: 16px; padding: 24px; text-align: center; }
+  #setup input { width: 100%; padding: 10px; border: 1px solid #d9e1ee; border-radius: 10px; font: inherit; margin: 12px 0; -webkit-user-select: text; user-select: text; }
+  #setup button { padding: 10px 18px; border: 0; border-radius: 10px; background: #243652; color: #fff; font: inherit; font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="setup" hidden>
+  <h3 style="margin-top:0">TV와 연결하기</h3>
+  <p>사무실 TV 화면 왼쪽 아래의 QR을<br>아이패드 카메라로 찍어 주세요.</p>
+  <p style="color:#7a8599;font-size:13px">또는 TV 주소에 있는 연결 키를 붙여 넣으세요</p>
+  <input id="keyInput" placeholder="연결 키" autocapitalize="off" autocomplete="off">
+  <button id="keyBtn">연결</button>
+</div>
+<div id="app" hidden>
+  <div id="bar">
+    <button data-page="1">1</button><button data-page="2">2</button><button data-page="3">3</button><button data-page="4">4</button><button data-page="5">5</button>
+    <button data-color="ink"><span class="dot" style="background:#1f2a3d"></span></button>
+    <button data-color="blue"><span class="dot" style="background:#2f5fd0"></span></button>
+    <button data-color="red"><span class="dot" style="background:#c8463d"></span></button>
+    <button data-width="thin"><span class="line" style="height:2px"></span></button>
+    <button data-width="mid"><span class="line" style="height:4px"></span></button>
+    <button data-width="thick"><span class="line" style="height:8px"></span></button>
+    <button id="eraser">지우개</button>
+    <button id="undo">되돌리기</button>
+    <button id="clear">전체 지움</button>
+  </div>
+  <div id="stage"><div id="sheet"><canvas id="paper"></canvas><canvas id="ink"></canvas></div></div>
+  <div id="msg"></div>
+</div>
+<script src="../firebase-config.js"></script>
+<script type="module">
+import { refs, loadKey, saveKey, validKey, setDoc, updateDoc, addDoc, deleteDoc, getDocs, onSnapshot, query, where, writeBatch, db, doc,
+  drawStroke, drawPaper, fitCanvas, hits, RATIO, COLORS, WIDTHS } from './common.js';
+
+const $ = id => document.getElementById(id);
+const msg = t => { $('msg').textContent = t || ''; };
+
+let key = loadKey();
+if (!key) {
+  $('setup').hidden = false;
+  $('keyBtn').onclick = () => {
+    let v = $('keyInput').value.trim();
+    try { const u = new URL(v); v = u.searchParams.get('k') || v; } catch (e) {}
+    if (validKey(v)) { saveKey(v); location.search = '?k=' + v; } else alert('연결 키가 올바르지 않습니다.');
+  };
+} else start();
+
+function start() {
+  $('app').hidden = false;
+  const { board, strokes } = refs(key);
+  const tool = { color: 'ink', width: 'mid', eraser: false };
+  let page = 1, items = [], unsub = null, penSeen = false;
+  const mine = {};                    // 페이지별로 이번에 쓴 획 (되돌리기용)
+  let paper, ink, cur = null, lastLive = 0, liveTimer = null;
+
+  /* ---------- 화면 크기 ---------- */
+  function layout() {
+    const top = $('bar').offsetHeight;
+    $('stage').style.top = top + 'px';
+    const aw = innerWidth - 24, ah = innerHeight - top - 30;
+    let w = aw, h = Math.round(w / RATIO);
+    if (h > ah) { h = ah; w = Math.round(h * RATIO); }
+    $('sheet').style.width = w + 'px'; $('sheet').style.height = h + 'px';
+    paper = fitCanvas($('paper'), w, h); ink = fitCanvas($('ink'), w, h);
+    drawPaper(paper.ctx, paper.W, paper.H);
+    render();
+  }
+  function render() {
+    const { ctx, W, H } = ink;
+    ctx.clearRect(0, 0, W, H);
+    items.forEach(s => drawStroke(ctx, s.data, W, H));
+    if (cur && !tool.eraser) drawStroke(ctx, cur, W, H);
+  }
+
+  /* ---------- 도구 ---------- */
+  function paintBar() {
+    document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('on', +b.dataset.page === page));
+    document.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('on', !tool.eraser && b.dataset.color === tool.color));
+    document.querySelectorAll('[data-width]').forEach(b => b.classList.toggle('on', !tool.eraser && b.dataset.width === tool.width));
+    $('eraser').classList.toggle('on', tool.eraser);
+  }
+  document.querySelectorAll('[data-page]').forEach(b => b.onclick = () => updateDoc(board, { page: +b.dataset.page }).catch(err));
+  document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { tool.color = b.dataset.color; tool.eraser = false; paintBar(); });
+  document.querySelectorAll('[data-width]').forEach(b => b.onclick = () => { tool.width = b.dataset.width; tool.eraser = false; paintBar(); });
+  $('eraser').onclick = () => { tool.eraser = !tool.eraser; paintBar(); };
+  $('undo').onclick = () => {
+    const id = (mine[page] || []).pop();
+    if (id) deleteDoc(doc(strokes, id)).catch(err);
+  };
+  $('clear').onclick = async () => {
+    if (!confirm(page + '번 메모를 모두 지울까요?')) return;
+    try {
+      const snap = await getDocs(query(strokes, where('page', '==', page)));
+      for (let i = 0; i < snap.docs.length; i += 400) {
+        const b = writeBatch(db); snap.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit();
+      }
+    } catch (e) { err(e); }
+  };
+  function err(e) { msg('저장 실패 — ' + (e.code || e.message)); }
+
+  /* ---------- 펜 입력 ---------- */
+  const sheet = $('sheet');
+  const pos = e => { const r = sheet.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const round = v => Math.round(v * 10000) / 10000;
+  function accept(e) {
+    if (e.pointerType === 'pen') penSeen = true;
+    return !(penSeen && e.pointerType === 'touch');   // 펜슬을 쓰기 시작하면 손바닥 터치는 무시
+  }
+  function eraseAt(x, y) {
+    items.filter(s => hits(s.data, x, y, 0.018)).forEach(s => { s.data.points = []; deleteDoc(doc(strokes, s.id)).catch(err); });
+    render();
+  }
+  function pushLive(force) {
+    const now = Date.now();
+    if (!force && now - lastLive < 150) { clearTimeout(liveTimer); liveTimer = setTimeout(() => pushLive(true), 150); return; }
+    lastLive = now;
+    updateDoc(board, { live: cur ? { page, color: cur.color, width: cur.width, points: cur.points } : null }).catch(() => {});
+  }
+  sheet.addEventListener('pointerdown', e => {
+    if (!accept(e)) return;
+    e.preventDefault(); try { sheet.setPointerCapture(e.pointerId); } catch (x) {}
+    const [x, y] = pos(e);
+    if (tool.eraser) { cur = { erasing: true }; eraseAt(x, y); return; }
+    cur = { color: COLORS[tool.color], width: WIDTHS[tool.width], points: [round(x), round(y), round(e.pressure || 0.5)] };
+    render();
+  });
+  sheet.addEventListener('pointermove', e => {
+    if (!cur || !accept(e)) return;
+    e.preventDefault();
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) {
+      const [x, y] = pos(ev);
+      if (cur.erasing) { eraseAt(x, y); continue; }
+      const p = cur.points, lx = p[p.length - 3], ly = p[p.length - 2];
+      if (Math.abs(x - lx) + Math.abs(y - ly) < 0.0015) continue;
+      p.push(round(x), round(y), round(ev.pressure || 0.5));
+    }
+    if (!cur.erasing) { render(); pushLive(); }
+  });
+  async function finish(e) {
+    if (!cur) return;
+    const s = cur; cur = null;
+    if (s.erasing) return;
+    clearTimeout(liveTimer);
+    const data = { page, color: s.color, width: s.width, points: s.points.slice(0, 6000), t: Date.now() };
+    items.push({ id: '', data }); render();
+    try { const r = await addDoc(strokes, data); (mine[data.page] = mine[data.page] || []).push(r.id); } catch (er) { err(er); }
+    updateDoc(board, { live: null }).catch(() => {});
+  }
+  sheet.addEventListener('pointerup', finish);
+  sheet.addEventListener('pointercancel', finish);
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+  /* ---------- 동기화 ---------- */
+  function watch() {
+    if (unsub) unsub();
+    unsub = onSnapshot(query(strokes, where('page', '==', page)), snap => {
+      items = snap.docs.map(d => ({ id: d.id, data: d.data() })).sort((a, b) => (a.data.t || 0) - (b.data.t || 0));
+      render(); msg('');
+    }, e => msg('불러오기 실패 — ' + e.code));
+  }
+  onSnapshot(board, snap => {
+    if (!snap.exists()) { setDoc(board, { page: 1, live: null }).catch(err); return; }
+    const p = Number(snap.data().page) || 1;
+    if (p !== page) { page = p; items = []; render(); watch(); }
+    paintBar();
+  }, e => msg('연결 실패 — Firestore 규칙을 확인하세요 (' + e.code + ')'));
+
+  paintBar(); layout(); watch();
+  addEventListener('resize', layout);
+}
+</script>
+</body>
+</html>

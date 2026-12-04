@@ -1,0 +1,87 @@
+// 사무실 보드 공용 코드 — TV 화면(index.html)과 아이패드 메모(pad.html)가 함께 씁니다.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {
+  getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, addDoc, getDocs,
+  onSnapshot, query, where, writeBatch, serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+export const db = getFirestore(initializeApp(window.SIGNAGE_FIREBASE, 'office-board'));
+export { doc, collection, setDoc, updateDoc, deleteDoc, addDoc, getDocs, onSnapshot, query, where, writeBatch, serverTimestamp };
+
+export const PAGES = 5;                       // 메모 페이지 수
+export const RATIO = 4 / 3;                   // 메모장 비율 (아이패드와 같음)
+export const COLORS = { ink: '#1f2a3d', blue: '#2f5fd0', red: '#c8463d' };
+export const WIDTHS = { thin: 2.2, mid: 4, thick: 8 };   // 메모장 가로 1000 기준 굵기
+const KEY_STORE = 'office-board-key';
+
+/* ---------- 연결 키 ---------- */
+export function newKey() {
+  const a = 'abcdefghjkmnpqrstuvwxyz23456789';
+  return Array.from(crypto.getRandomValues(new Uint32Array(24)), x => a[x % a.length]).join('');
+}
+export function validKey(k) { return typeof k === 'string' && /^[a-z0-9]{20,40}$/.test(k); }
+export function loadKey() {
+  const fromUrl = new URLSearchParams(location.search).get('k');
+  if (validKey(fromUrl)) { try { localStorage.setItem(KEY_STORE, fromUrl); } catch (e) {} return fromUrl; }
+  try { const k = localStorage.getItem(KEY_STORE); if (validKey(k)) return k; } catch (e) {}
+  return null;
+}
+export function saveKey(k) { try { localStorage.setItem(KEY_STORE, k); } catch (e) {} }
+export function refs(key) {
+  return { board: doc(db, 'boards', key), strokes: collection(db, 'boards', key, 'strokes') };
+}
+
+/* ---------- 그리기 ---------- */
+// 한 획 = { color, width, points: [x, y, 압력, x, y, 압력, ...] } (x·y는 0~1)
+export function drawStroke(ctx, s, W, H) {
+  const p = s.points || [];
+  const n = Math.floor(p.length / 3);
+  if (!n) return;
+  const base = (s.width || WIDTHS.mid) * W / 1000;
+  const lw = i => base * (0.45 + 0.9 * (p[i * 3 + 2] || 0.5));
+  ctx.strokeStyle = ctx.fillStyle = s.color || COLORS.ink;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (n === 1) { ctx.beginPath(); ctx.arc(p[0] * W, p[1] * H, lw(0) / 2, 0, Math.PI * 2); ctx.fill(); return; }
+  const X = i => p[i * 3] * W, Y = i => p[i * 3 + 1] * H;
+  let mx = X(0), my = Y(0);
+  for (let i = 1; i < n; i++) {
+    const nx = i < n - 1 ? (X(i) + X(i + 1)) / 2 : X(i);
+    const ny = i < n - 1 ? (Y(i) + Y(i + 1)) / 2 : Y(i);
+    ctx.beginPath();
+    ctx.lineWidth = lw(i);
+    ctx.moveTo(mx, my);
+    ctx.quadraticCurveTo(X(i), Y(i), nx, ny);
+    ctx.stroke();
+    mx = nx; my = ny;
+  }
+}
+
+// 메모장 바탕 (옅은 모눈)
+export function drawPaper(ctx, W, H) {
+  ctx.fillStyle = '#fbfaf6'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#ebe8df'; ctx.lineWidth = Math.max(1, W / 1600);
+  const step = W / 32;
+  ctx.beginPath();
+  for (let x = step; x < W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for (let y = step; y < H; y += step) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+}
+
+// 캔버스를 화면 픽셀 밀도에 맞추고 그리기 함수를 돌려줌
+export function fitCanvas(canvas, cssW, cssH) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
+  canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  const ctx = canvas.getContext('2d');
+  return { ctx, W: canvas.width, H: canvas.height };
+}
+
+// 지우개: 점(x,y)에서 r 안에 닿는 획인지
+export function hits(s, x, y, r) {
+  const p = s.points || [];
+  for (let i = 0; i < p.length; i += 3) {
+    const dx = p[i] - x, dy = (p[i + 1] - y) / RATIO;
+    if (dx * dx + dy * dy < r * r) return true;
+  }
+  return false;
+}
