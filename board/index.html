@@ -127,6 +127,15 @@ async function weather() {
 
 /* ---------- 2~5. 상황판 ---------- */
 let dash = EMPTY_DASH;
+let cal = { events: [], ddays: [] }, calUrl = '';
+async function loadCal() {             // 애플 캘린더(앱스 스크립트) 일정 받아오기
+  if (!calUrl) { cal = { events: [], ddays: [] }; renderDash(); return; }
+  try {
+    const j = await (await fetch(calUrl)).json();
+    if (j.ok) { cal = { events: j.events || [], ddays: j.ddays || [] }; renderDash(); $('status').textContent = ''; }
+    else $('status').textContent = '캘린더 오류: ' + j.error;
+  } catch (e) { $('status').textContent = '캘린더를 불러오지 못했습니다'; }
+}
 const STATE_COLOR = { '사무실': '#5cc489', '외근': '#f0b45c', '심방': '#6fa8f0', '회의': '#b48cf0', '휴무': '#8592a8' };
 function renderDash() {
   // 이번 주
@@ -135,7 +144,7 @@ function renderDash() {
   $('week').replaceChildren(...days.map(d => {
     const k = dayKey(d), row = el('div', 'day' + (k === today ? ' today' : ''));
     row.append(el('div', 'd', ` ${DAYS[d.getDay()]} ${d.getDate()}`));
-    const evs = (dash.events || []).filter(e => e.date === k).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+    const evs = [...(dash.events || []), ...cal.events].filter(e => e.date === k).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
     const box = el('div', 'ev');
     if (!evs.length) box.append(el('span', 'muted', ''));
     evs.forEach((e, i) => { if (i) box.append(' · '); if (e.time) box.append(el('span', '', e.time)); box.append(e.title); });
@@ -150,7 +159,7 @@ function renderDash() {
   $('notes').replaceChildren(...(notes.length ? notes.map(n => el('div', 'note', n.text)) : [el('div', 'empty', '메모 없음')]));
   // D-day (지난 일정은 숨김, 가까운 순 5개)
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const dd = (dash.ddays || []).filter(d => new Date(d.date + 'T00:00:00') >= t0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+  const dd = [...(dash.ddays || []), ...cal.ddays].filter(d => new Date(d.date + 'T00:00:00') >= t0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
   $('ddays').replaceChildren(...(dd.length ? dd.map(d => {
     const r = el('div', 'dd'), txt = ddayText(d.date);
     r.append(el('div', 'n', d.title), el('div', 'c' + (/^D-(DAY|[0-7])$/.test(txt) ? ' soon' : ''), txt)); return r;
@@ -231,11 +240,13 @@ onSnapshot(board, snap => {
 
 onSnapshot(dashRef(key), snap => {
   dash = snap.exists() ? { ...EMPTY_DASH, ...snap.data() } : EMPTY_DASH;
+  if ((dash.calendarUrl || '') !== calUrl) { calUrl = dash.calendarUrl || ''; loadCal(); }
   renderDash();
 }, e => { $('status').textContent = '상황판 연결 실패 (' + e.code + ')'; });
 
 tick(); setInterval(tick, 1000);
 weather(); setInterval(weather, 15 * 60 * 1000);
+setInterval(loadCal, 5 * 60 * 1000);
 renderDash(); layout(); watchPage();
 addEventListener('resize', layout);
 </script>
