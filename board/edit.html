@@ -44,6 +44,10 @@
 <body>
 <nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" href="#">상황판 편집</a></nav>
 <main id="main">
+  <section class="card"><h2>TV 화면 방향</h2>
+    <div class="states" id="rot" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="empty">TV를 세로로 세웠다면 세로를 고르세요. 화면이 거꾸로 보이면 다른 세로 방향을 고르면 됩니다.</div>
+  </section>
   <section class="card"><h2>내 상태</h2>
     <div class="states" id="states"></div>
     <div class="row"><input id="back" type="time"><button id="backClear" style="flex:0 0 72px">지움</button></div>
@@ -101,6 +105,9 @@ function btn(text, cls, fn) { const b = el('button', cls, text); b.onclick = fn;
 const fmt = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`; };
 
 function render() {
+  // 화면 방향
+  const ROT = [[0, '가로'], [90, '세로 (오른쪽)'], [270, '세로 (왼쪽)']];
+  $('rot').replaceChildren(...ROT.map(([v, n]) => btn(n, (Number(dash.rotation) || 0) === v ? 'on' : '', () => { dash.rotation = v; save(); })));
   // 상태
   $('states').replaceChildren(...STATES.map(s => btn(s, dash.status.state === s ? 'on' : '', () => { dash.status.state = s; save(); })));
   if (document.activeElement !== $('back')) $('back').value = dash.status.back || '';
