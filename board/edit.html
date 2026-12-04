@@ -39,14 +39,32 @@
   .empty { color: #9aa4b5; font-size: 14px; }
   #msg { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); text-align: center; color: #7a8599; font-size: 13px; pointer-events: none; }
   .wide { grid-column: 1 / -1; }
+  .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .themes button { padding: 8px 0 10px; font-size: 14px; }
+  .themes .sw { display: flex; justify-content: center; gap: 3px; margin-bottom: 6px; }
+  .themes .sw i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.12); }
 </style>
 </head>
 <body>
-<nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" href="#">상황판 편집</a></nav>
+<nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" id="secret" href="#">상황판 편집</a></nav>
 <main id="main">
-  <section class="card"><h2>TV 화면 방향</h2>
+  <section class="card"><h2>TV 화면</h2>
     <div class="states" id="rot" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="themes" id="themes"></div>
     <div class="empty">TV를 세로로 세웠다면 세로를 고르세요. 화면이 거꾸로 보이면 다른 세로 방향을 고르면 됩니다.</div>
+  </section>
+  <section class="card"><h2>알림 배너</h2>
+    <div class="row"><input id="bnText" placeholder="예: 잠시 회의 중입니다"></div>
+    <div class="states" id="bnBtns" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="empty" id="bnInfo">TV 위쪽에 크게 띄웁니다.</div>
+  </section>
+  <section class="card"><h2>집중 타이머</h2>
+    <div class="states" id="fcBtns" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="empty" id="fcInfo">TV 시계 아래에 남은 시간이 표시됩니다.</div>
+  </section>
+  <section class="card"><h2>오늘의 한 줄</h2>
+    <div class="row"><input id="motto" placeholder="시계 아래에 보일 문구"><button class="go" id="mottoSave">저장</button></div>
+    <div class="empty">비워 두고 저장하면 사라집니다.</div>
   </section>
   <section class="card"><h2>내 상태</h2>
     <div class="states" id="states"></div>
@@ -67,11 +85,6 @@
     <div class="row"><button class="go" id="ddAdd" style="flex:1">추가</button></div>
     <ul id="ddays"></ul>
   </section>
-  <section class="card"><h2>애플 캘린더 연결</h2>
-    <div class="row"><input id="calUrl" placeholder="앱스 스크립트 웹 앱 주소 (https://script.google.com/…/exec)"></div>
-    <div class="row"><button class="go" id="calSave" style="flex:1">저장하고 확인</button><button id="calOff" style="flex:0 0 72px">끊기</button></div>
-    <div class="empty" id="calInfo">연결하면 애플 캘린더 일정이 TV의 이번 주 일정에 함께 나옵니다. 제목을 [D]로 시작하면 D-day 칸에 나옵니다.</div>
-  </section>
   <section class="card wide"><h2>업무 보드</h2>
     <div class="row"><input id="taskTitle" placeholder="할 일 추가"><button class="go" id="taskAdd">추가</button></div>
     <div class="cols" id="tasks"></div>
@@ -80,7 +93,7 @@
 <div id="msg"></div>
 <script src="../firebase-config.js"></script>
 <script type="module">
-import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, dayKey, ddayText, uid } from './common.js';
+import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, THEMES, dayKey, ddayText, uid } from './common.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -98,7 +111,9 @@ async function save() {
   dash.ddays = dash.ddays.filter(d => d.date >= ok);
   dash.notes = dash.notes.slice(-30);
   render();
-  try { await setDoc(ref, dash); msg('저장됨 ✓'); setTimeout(() => msg(''), 1500); }
+  // 맥 단축어가 보내는 캘린더(calText·calAt)는 건드리지 않고 나머지만 저장
+  const { calText, calAt, ...rest } = dash;
+  try { await setDoc(ref, rest, { merge: true }); msg('저장됨 ✓'); setTimeout(() => msg(''), 1500); }
   catch (e) { msg('저장 실패 — ' + (e.code || e.message)); }
 }
 function btn(text, cls, fn) { const b = el('button', cls, text); b.onclick = fn; return b; }
@@ -108,10 +123,30 @@ function render() {
   // 화면 방향
   const ROT = [[0, '가로'], [90, '세로 (오른쪽)'], [270, '세로 (왼쪽)']];
   $('rot').replaceChildren(...ROT.map(([v, n]) => btn(n, (Number(dash.rotation) || 0) === v ? 'on' : '', () => { dash.rotation = v; save(); })));
+  // 테마
+  $('themes').replaceChildren(...Object.entries(THEMES).map(([k, t]) => {
+    const b = btn('', (dash.theme || 'navy') === k ? 'on' : '', () => { dash.theme = k; save(); });
+    const sw = el('div', 'sw'); [t.bg, t.panel, t.accent].forEach(c => { const i = el('i'); i.style.background = c; sw.append(i); });
+    b.append(sw, t.name); return b;
+  }));
+  // 알림 배너
+  const bnOn = dash.banner && dash.banner.text && (!dash.banner.until || Date.parse(dash.banner.until) > Date.now());
+  $('bnBtns').replaceChildren(
+    ...[[10, '10분'], [30, '30분'], [0, '계속']].map(([m, n]) => btn(n, '', () => {
+      const t = $('bnText').value.trim(); if (!t) { msg('배너 문구를 넣어 주세요'); return; }
+      dash.banner = { text: t, until: m ? new Date(Date.now() + m * 60000).toISOString() : '' }; save();
+    })),
+    btn('끄기', bnOn ? 'on' : '', () => { dash.banner = null; save(); }));
+  $('bnInfo').textContent = bnOn ? `지금 표시 중: "${dash.banner.text}"` + (dash.banner.until ? ` (${new Date(dash.banner.until).toTimeString().slice(0, 5)}까지)` : ' (끌 때까지)') : 'TV 위쪽에 크게 띄웁니다.';
+  // 집중 타이머
+  const fcOn = dash.focus && Date.parse(dash.focus.until) > Date.now();
+  $('fcBtns').replaceChildren(...[25, 50, 90].map(m => btn(m + '분', '', () => { dash.focus = { minutes: m, until: new Date(Date.now() + m * 60000).toISOString() }; save(); })),
+    btn('멈춤', fcOn ? 'on' : '', () => { dash.focus = null; save(); }));
+  $('fcInfo').textContent = fcOn ? `${new Date(dash.focus.until).toTimeString().slice(0, 5)}까지 집중 중` : 'TV 시계 아래에 남은 시간이 표시됩니다.';
+  if (document.activeElement !== $('motto')) $('motto').value = dash.motto || '';
   // 상태
   $('states').replaceChildren(...STATES.map(s => btn(s, dash.status.state === s ? 'on' : '', () => { dash.status.state = s; save(); })));
   if (document.activeElement !== $('back')) $('back').value = dash.status.back || '';
-  if (document.activeElement !== $('calUrl')) $('calUrl').value = dash.calendarUrl || '';
   // 전달 메모
   $('notes').replaceChildren(...(dash.notes.length ? [...dash.notes].reverse().map(n => {
     const li = el('li'); li.append(el('span', 't', n.text), btn('삭제', 'x', () => { dash.notes = dash.notes.filter(x => x.id !== n.id); save(); })); return li;
@@ -145,18 +180,11 @@ function render() {
   }));
 }
 
-$('calSave').onclick = async () => {
-  const u = $('calUrl').value.trim();
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { $('calInfo').textContent = 'https://script.google.com/… 으로 시작하는 웹 앱 주소를 넣어 주세요.'; return; }
-  $('calInfo').textContent = '확인 중…';
-  try {
-    const j = await (await fetch(u)).json();
-    if (!j.ok) throw Error(j.error || '알 수 없는 오류');
-    dash.calendarUrl = u; await save();
-    $('calInfo').textContent = `연결됨 ✓ 앞으로 60일 일정 ${j.events.length}개, D-day ${j.ddays.length}개를 찾았습니다.`;
-  } catch (e) { $('calInfo').textContent = '연결 실패 — ' + e.message; }
-};
-$('calOff').onclick = () => { dash.calendarUrl = ''; $('calUrl').value = ''; save(); $('calInfo').textContent = '연결을 끊었습니다.'; };
+$('mottoSave').onclick = () => { dash.motto = $('motto').value.trim(); save(); };
+$('motto').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('mottoSave').click(); });
+// 숨겨진 관리자 페이지: "상황판 편집"을 2초 안에 5번 누르기
+let taps = [];
+$('secret').onclick = e => { e.preventDefault(); const now = Date.now(); taps = taps.filter(t => now - t < 2000).concat(now); if (taps.length >= 5) location.href = 'admin.html?k=' + key; };
 $('back').onchange = () => { dash.status.back = $('back').value; save(); };
 $('backClear').onclick = () => { dash.status.back = ''; save(); };
 const enter = (id, fn) => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) fn(); });

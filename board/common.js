@@ -88,7 +88,43 @@ export function hits(s, x, y, r) {
 
 /* ---------- 상황판 데이터 (boards/{key}/data/dash 한 문서) ---------- */
 export function dashRef(key) { return doc(db, 'boards', key, 'data', 'dash'); }
-export const EMPTY_DASH = { status: { state: '사무실', back: '' }, notes: [], ddays: [], events: [], tasks: [] };
+export const EMPTY_DASH = {
+  status: { state: '사무실', back: '' }, notes: [], ddays: [], events: [], tasks: [],
+  rotation: 0, theme: 'navy', motto: '', banner: null, focus: null,
+  night: { on: false, from: '22:00', to: '06:00' }, calText: '', calAt: ''
+};
+export const VERSION = '2.0';
+
+/* ---------- 디자인 테마 ---------- */
+export const THEMES = {
+  navy:   { name: '네이비', bg: '#141a24', panel: '#1e2633', card: '#273142', line: '#2f394a', text: '#e9edf4', sub: '#c4ccda', muted: '#8592a8', faint: '#5d687c', accent: '#f0b45c' },
+  paper:  { name: '종이',   bg: '#e7e4dc', panel: '#f7f5f0', card: '#ebe7de', line: '#dcd7cc', text: '#2a2d33', sub: '#4a4f58', muted: '#858a93', faint: '#a9ada3', accent: '#c2622d' },
+  forest: { name: '숲',     bg: '#101814', panel: '#18231d', card: '#213028', line: '#2b3b32', text: '#e6efe9', sub: '#bfd0c5', muted: '#7f9a8a', faint: '#58705f', accent: '#e3c26a' },
+  mono:   { name: '모노',   bg: '#000000', panel: '#0e0e0e', card: '#1a1a1a', line: '#262626', text: '#f5f5f5', sub: '#cfcfcf', muted: '#8a8a8a', faint: '#5a5a5a', accent: '#ffffff' }
+};
+export function applyTheme(el, name) {
+  const t = THEMES[name] || THEMES.navy;
+  for (const k of ['bg', 'panel', 'card', 'line', 'text', 'sub', 'muted', 'faint', 'accent']) el.style.setProperty('--' + k, t[k]);
+}
+
+/* ---------- 맥 단축어가 보낸 캘린더 글 해석 ----------
+   한 줄 = "날짜|시각|제목|종일"  예) 2026-12-07|10:00|교구 목회자 회의|아니요
+   제목이 [D]로 시작하면 D-day로 분류 */
+export function parseCalText(text) {
+  const events = [], ddays = [];
+  (text || '').split(/\r?\n/).forEach(line => {
+    const p = line.split('|');
+    if (p.length < 3) return;
+    const date = (p[0] || '').trim().replace(/\./g, '-').replace(/\//g, '-');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const allDay = /^(예|yes|true|1)$/i.test((p[3] || '').trim());
+    const time = allDay ? '' : (p[1] || '').trim().slice(0, 5);
+    const raw = p.slice(2, p.length > 3 ? -1 : undefined).join('|').trim();
+    if (/^\[D\]/i.test(raw)) ddays.push({ title: raw.replace(/^\[D\]\s*/i, '') || '(제목 없음)', date });
+    else events.push({ date, time, title: raw || '(제목 없음)' });
+  });
+  return { events, ddays };
+}
 export const STATES = ['사무실', '외근', '심방', '회의', '휴무'];
 export function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 export function weekDays(base = new Date()) {

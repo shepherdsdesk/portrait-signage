@@ -49,7 +49,7 @@ service cloud.firestore {
       function okKey() { return key.matches('^[a-z0-9]{20,40}$'); }
       allow get: if okKey();
       allow create, update: if okKey()
-        && request.resource.data.keys().hasOnly(['page','live'])
+        && request.resource.data.keys().hasOnly(['page','live','tv','cmd'])
         && request.resource.data.page is int
         && request.resource.data.page >= 1 && request.resource.data.page <= 5;
       allow list, delete: if false;

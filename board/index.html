@@ -6,118 +6,165 @@
 <title>사무실 보드</title>
 <style>
   * { box-sizing: border-box; cursor: none; }
-  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #141a24; color: #e9edf4;
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
     font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
-  /* TV 방향에 맞춰 회전하는 무대. --u = 무대 높이의 1% */
-  #stage { position: absolute; left: 50%; top: 50%; transform-origin: center center; overflow: hidden; --u: 1vh; }
-  /* 3칸 × 2줄(가로) / 2칸 × 3줄(세로), 모든 칸 같은 크기·같은 간격 */
-  #stage.portrait #grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); }
+  /* TV 방향에 맞춰 회전하는 무대. --u = 글자·간격 기준 단위, 색은 테마 변수 */
+  #stage { position: absolute; left: 50%; top: 50%; transform-origin: center center; overflow: hidden; --u: 1vh;
+    background: var(--bg); color: var(--text); transition: background .6s, color .6s; }
   #grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: calc(1.6 * var(--u));
-    width: 100%; height: 100%; padding: calc(1.6 * var(--u)); }
-  .panel { background: #1e2633; border-radius: calc(1.4 * var(--u)); padding: calc(2.6 * var(--u)) calc(2.4 * var(--u)); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    width: 100%; height: 100%; padding: calc(1.6 * var(--u)); transition: transform 2s; }
+  #stage.portrait #grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); }
+  .panel { background: var(--panel); border-radius: calc(1.4 * var(--u)); padding: calc(2.6 * var(--u)) calc(2.4 * var(--u));
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden; position: relative; }
   .title { display: flex; justify-content: space-between; align-items: baseline; font-size: calc(1.7 * var(--u)); letter-spacing: .2em;
-    color: #8592a8; margin-bottom: calc(1.8 * var(--u)); flex: none; }
-  .title b { font-weight: 600; letter-spacing: .05em; color: #c4ccda; }
-  .muted { color: #6f7b90; }
-  .empty { color: #5d687c; font-size: calc(2 * var(--u)); }
+    color: var(--muted); margin-bottom: calc(1.8 * var(--u)); flex: none; }
+  .title b { font-weight: 600; letter-spacing: .05em; color: var(--sub); }
+  .empty { color: var(--faint); font-size: calc(2 * var(--u)); }
 
   /* 1. 시계 */
   #time { font-size: calc(12 * var(--u)); font-weight: 300; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  #date { font-size: calc(2.6 * var(--u)); margin-top: calc(1.4 * var(--u)); color: #c4ccda; }
-  #weather { margin-top: auto; display: flex; align-items: baseline; gap: calc(1.6 * var(--u)); border-top: 1px solid #2f394a; padding-top: calc(2 * var(--u)); }
+  #date { font-size: calc(2.6 * var(--u)); margin-top: calc(1.4 * var(--u)); color: var(--sub); }
+  #motto { font-size: calc(2.1 * var(--u)); margin-top: calc(1.6 * var(--u)); color: var(--muted); line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #focus { margin-top: calc(1.8 * var(--u)); }
+  #focus .lbl { display: flex; justify-content: space-between; font-size: calc(1.9 * var(--u)); color: var(--sub); }
+  #focus .bar { height: calc(.7 * var(--u)); border-radius: 9px; background: var(--card); margin-top: calc(.9 * var(--u)); overflow: hidden; }
+  #focus .bar i { display: block; height: 100%; background: var(--accent); }
+  #weather { margin-top: auto; display: flex; align-items: baseline; gap: calc(1.6 * var(--u)); border-top: 1px solid var(--line); padding-top: calc(2 * var(--u)); }
   #temp { font-size: calc(5.4 * var(--u)); font-weight: 300; }
-  #sky { font-size: calc(2.2 * var(--u)); color: #c4ccda; }
-  #range { font-size: calc(1.8 * var(--u)); color: #8592a8; margin-top: calc(.6 * var(--u)); }
+  #sky { font-size: calc(2.2 * var(--u)); color: var(--sub); }
+  #range { font-size: calc(1.8 * var(--u)); color: var(--muted); margin-top: calc(.6 * var(--u)); }
 
   /* 2. 이번 주 */
   #week { display: grid; grid-template-rows: repeat(7, 1fr); flex: 1; min-height: 0; }
-  .day { display: grid; grid-template-columns: calc(9 * var(--u)) 1fr; align-items: center; border-top: 1px solid #2a3344; min-height: 0; }
+  .day { display: grid; grid-template-columns: calc(9 * var(--u)) 1fr; align-items: center; border-top: 1px solid var(--line); min-height: 0; padding-left: calc(.8 * var(--u)); }
   .day:first-child { border-top: 0; }
-  .day .d { font-size: calc(1.9 * var(--u)); color: #8592a8; }
-  .day.today .d { color: #e9edf4; font-weight: 700; }
-  .day.today { background: #273142; border-radius: calc(.8 * var(--u)); border-top-color: transparent; }
+  .day .d { font-size: calc(1.9 * var(--u)); color: var(--muted); }
+  .day.today { background: var(--card); border-radius: calc(.8 * var(--u)); border-top-color: transparent; }
+  .day.today .d { color: var(--text); font-weight: 700; }
   .day.today + .day { border-top-color: transparent; }
   .day .ev { font-size: calc(1.9 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: calc(1 * var(--u)); }
-  .day .ev span { color: #8592a8; margin-right: calc(.6 * var(--u)); }
+  .day .ev span { color: var(--muted); margin-right: calc(.6 * var(--u)); }
 
   /* 3. 내 상태 */
   #state { display: flex; align-items: center; gap: calc(1.6 * var(--u)); font-size: calc(5.4 * var(--u)); font-weight: 600; }
   #state i { width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); border-radius: 50%; display: inline-block; }
-  #back { font-size: calc(2.2 * var(--u)); color: #c4ccda; margin-top: calc(1 * var(--u)); min-height: calc(2.6 * var(--u)); }
-  #notes { margin-top: calc(2.2 * var(--u)); border-top: 1px solid #2f394a; padding-top: calc(1.8 * var(--u)); display: flex; flex-direction: column; gap: calc(1.2 * var(--u)); min-height: 0; }
+  #back { font-size: calc(2.2 * var(--u)); color: var(--sub); margin-top: calc(1 * var(--u)); min-height: calc(2.6 * var(--u)); }
+  #notes { border-top: 1px solid var(--line); padding-top: calc(1.8 * var(--u)); display: flex; flex-direction: column; gap: calc(1.2 * var(--u)); min-height: 0; }
   .note { font-size: calc(2 * var(--u)); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .note::before { content: '· '; color: #8592a8; }
+  .note::before { content: '· '; color: var(--muted); }
 
   /* 4. D-day */
-  .dd { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: calc(1.4 * var(--u)) 0; border-top: 1px solid #2a3344; }
+  .dd { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: calc(1.4 * var(--u)) 0; border-top: 1px solid var(--line); }
   .dd:first-child { border-top: 0; }
   .dd .n { font-size: calc(2.2 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dd .c { font-size: calc(3 * var(--u)); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .dd .c.soon { color: #f0b45c; }
+  .dd .c.soon { color: var(--accent); }
 
   /* 5. 업무 보드 */
   #tasks { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(1.2 * var(--u)); flex: 1; min-height: 0; }
   .col { display: flex; flex-direction: column; gap: calc(.9 * var(--u)); min-height: 0; overflow: hidden; }
-  .col h4 { margin: 0 0 calc(.4 * var(--u)); font-size: calc(1.7 * var(--u)); font-weight: 600; color: #8592a8; display: flex; justify-content: space-between; }
-  .card { background: #273142; border-radius: calc(.8 * var(--u)); padding: calc(1 * var(--u)) calc(1.1 * var(--u)); font-size: calc(1.8 * var(--u)); line-height: 1.35;
+  .col h4 { margin: 0 0 calc(.4 * var(--u)); font-size: calc(1.7 * var(--u)); font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; }
+  .card { background: var(--card); border-radius: calc(.8 * var(--u)); padding: calc(1 * var(--u)) calc(1.1 * var(--u)); font-size: calc(1.8 * var(--u)); line-height: 1.35;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .col.done .card { color: #6f7b90; text-decoration: line-through; }
+  .col.done .card { color: var(--faint); text-decoration: line-through; }
 
-  /* 6. 펜슬 메모 (작게) */
+  /* 6. 펜슬 메모 */
   #mini { flex: 1; position: relative; min-height: 0; }
-  #mini canvas { position: absolute; border-radius: calc(.6 * var(--u)); }
-
-  /* 펜슬 메모 전체 화면 */
-  #full { position: absolute; inset: 0; background: #141a24; display: flex; align-items: center; justify-content: center; opacity: 0;
-    pointer-events: none; transition: opacity .5s; }
-  #full.on { opacity: 1; }
-  #full .box { position: relative; }
-  #full canvas { position: absolute; left: 0; top: 0; border-radius: calc(1 * var(--u)); }
-  #full .tag { position: absolute; left: 0; top: calc(-4 * var(--u)); font-size: calc(1.8 * var(--u)); letter-spacing: .2em; color: #8592a8; }
-  #status { position: absolute; right: calc(2 * var(--u)); bottom: calc(1 * var(--u)); font-size: calc(1.4 * var(--u)); color: #8592a8; }
+  #mini canvas { position: absolute; border-radius: calc(.6 * var(--u)); box-shadow: 0 0 0 1px var(--line); }
   #pair { display: flex; align-items: center; gap: calc(1.4 * var(--u)); margin-top: calc(1.4 * var(--u)); flex: none; }
   #qr { width: calc(7 * var(--u)); height: calc(7 * var(--u)); background: #fff; border-radius: calc(.6 * var(--u)); padding: calc(.4 * var(--u)); flex: none; }
   #qr svg { width: 100%; height: 100%; display: block; }
-  #pairText { font-size: calc(1.4 * var(--u)); line-height: 1.5; color: #6f7b90; overflow-wrap: anywhere; }
+  #pairText { font-size: calc(1.4 * var(--u)); line-height: 1.5; color: var(--faint); overflow-wrap: anywhere; }
+
+  /* 겹치는 화면들 */
+  .layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .6s; }
+  .layer.on { opacity: 1; }
+  #full { background: var(--bg); }
+  #full .box { position: relative; }
+  #full canvas { position: absolute; left: 0; top: 0; border-radius: calc(1 * var(--u)); }
+  #full .tag { position: absolute; left: 0; top: calc(-4 * var(--u)); font-size: calc(1.8 * var(--u)); letter-spacing: .2em; color: var(--muted); }
+  #banner { align-items: flex-start; padding-top: calc(3 * var(--u)); }
+  #banner div { background: var(--accent); color: #111; font-size: calc(4.4 * var(--u)); font-weight: 700; padding: calc(2.2 * var(--u)) calc(4 * var(--u));
+    border-radius: calc(1.4 * var(--u)); max-width: 86%; text-align: center; line-height: 1.35; box-shadow: 0 1vh 4vh rgba(0,0,0,.35); }
+  #night { background: #000; flex-direction: column; color: #6b6b6b; }
+  #night .t { font-size: calc(16 * var(--u)); font-weight: 200; font-variant-numeric: tabular-nums; }
+  #night .d { font-size: calc(2.4 * var(--u)); margin-top: calc(1 * var(--u)); color: #4a4a4a; }
+  #status { position: absolute; right: calc(2 * var(--u)); bottom: calc(.6 * var(--u)); font-size: calc(1.3 * var(--u)); color: var(--muted); }
 </style>
 </head>
 <body>
 <div id="stage">
-<div id="grid">
-  <section class="panel">
-    <div id="time">--:--</div>
-    <div id="date"></div>
-    <div id="weather"><div id="temp">--°</div><div><div id="sky">날씨 불러오는 중</div><div id="range"></div></div></div>
-  </section>
-  <section class="panel"><div class="title">이번 주 일정 <b id="weekLabel"></b></div><div id="week"></div></section>
-  <section class="panel"><div class="title">내 상태</div><div id="state"><i></i><span>-</span></div><div id="back"></div>
-    <div class="title" style="margin:calc(2.4 * var(--u)) 0 0">전달 메모</div><div id="notes"></div></section>
-  <section class="panel"><div class="title">D-DAY</div><div id="ddays"></div></section>
-  <section class="panel"><div class="title">업무 보드</div><div id="tasks"></div></section>
-  <section class="panel"><div class="title">펜슬 메모 <b id="miniPage"></b></div><div id="mini"><canvas id="miniPaper"></canvas><canvas id="miniInk"></canvas></div>
-    <div id="pair"><div id="qr"></div><div id="pairText">아이패드 카메라로 QR을 찍으면<br>펜슬 메모가 연결됩니다</div></div></section>
-</div>
-<div id="full"><div class="box" id="fullBox"><div class="tag" id="fullTag">펜슬 메모</div><canvas id="fullPaper"></canvas><canvas id="fullInk"></canvas></div></div>
-<div id="status">연결 중…</div>
+  <div id="grid">
+    <section class="panel">
+      <div id="time">--:--</div>
+      <div id="date"></div>
+      <div id="motto"></div>
+      <div id="focus" hidden><div class="lbl"><span>집중 시간</span><span id="focusLeft"></span></div><div class="bar"><i id="focusBar"></i></div></div>
+      <div id="weather"><div id="temp">--°</div><div><div id="sky">날씨 불러오는 중</div><div id="range"></div></div></div>
+    </section>
+    <section class="panel"><div class="title">이번 주 일정 <b id="weekLabel"></b></div><div id="week"></div></section>
+    <section class="panel"><div class="title">내 상태</div><div id="state"><i></i><span>-</span></div><div id="back"></div>
+      <div class="title" style="margin:calc(2.4 * var(--u)) 0 calc(1.2 * var(--u))">전달 메모</div><div id="notes"></div></section>
+    <section class="panel"><div class="title">D-DAY</div><div id="ddays"></div></section>
+    <section class="panel"><div class="title">업무 보드</div><div id="tasks"></div></section>
+    <section class="panel"><div class="title">펜슬 메모 <b id="miniPage"></b></div><div id="mini"><canvas id="miniPaper"></canvas><canvas id="miniInk"></canvas></div>
+      <div id="pair"><div id="qr"></div><div id="pairText">아이패드 카메라로 QR을 찍으면<br>펜슬 메모가 연결됩니다</div></div></section>
+  </div>
+  <div class="layer" id="full"><div class="box" id="fullBox"><div class="tag" id="fullTag">펜슬 메모</div><canvas id="fullPaper"></canvas><canvas id="fullInk"></canvas></div></div>
+  <div class="layer" id="banner"><div id="bannerText"></div></div>
+  <div class="layer" id="night"><div class="t" id="nightTime"></div><div class="d" id="nightDate"></div></div>
+  <div id="status">연결 중…</div>
 </div>
 <script src="../firebase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script type="module">
-import { refs, dashRef, loadKey, newKey, saveKey, setDoc, onSnapshot, query, where, drawStroke, drawPaper, fitCanvas,
-  RATIO, PAGES, EMPTY_DASH, weekDays, dayKey, ddayText } from './common.js';
+import { refs, dashRef, loadKey, newKey, saveKey, setDoc, updateDoc, onSnapshot, query, where, drawStroke, drawPaper, fitCanvas,
+  RATIO, PAGES, EMPTY_DASH, weekDays, dayKey, ddayText, applyTheme, parseCalText, VERSION } from './common.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const FULL_MS = 90 * 1000;              // 마지막 필기 후 전체 화면 유지 시간
+const FULL_MS = 90 * 1000;              // 마지막 필기 후 메모 전체 화면 유지 시간
+const LOADED = Date.now();
+const pad2 = n => String(n).padStart(2, '0');
 
-/* ---------- 1. 시계·날씨 ---------- */
+let key = loadKey();
+if (!key) { key = newKey(); saveKey(key); }
+const { board, strokes } = refs(key);
+let dash = EMPTY_DASH, cal = { events: [], ddays: [] };
+let rotation = 0, theme = '';
+
+/* ---------- 1. 시계·날씨·한 줄·집중 타이머·배너·야간 모드 ---------- */
 let lastDay = '';
+function inNight(d) {
+  const n = dash.night || {};
+  if (!n.on || !n.from || !n.to) return false;
+  const m = d.getHours() * 60 + d.getMinutes();
+  const [fh, fm] = n.from.split(':').map(Number), [th, tm] = n.to.split(':').map(Number);
+  const f = fh * 60 + fm, t = th * 60 + tm;
+  return f <= t ? (m >= f && m < t) : (m >= f || m < t);
+}
 function tick() {
   const d = new Date();
-  $('time').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  $('time').textContent = hm;
   $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
-  if (dayKey(d) !== lastDay) { lastDay = dayKey(d); renderDash(); }   // 자정이 지나면 일정·D-day 갱신
+  if (dayKey(d) !== lastDay) { lastDay = dayKey(d); renderDash(); }
+  const f = dash.focus;
+  if (f && f.until && Date.parse(f.until) > Date.now()) {
+    const left = Math.ceil((Date.parse(f.until) - Date.now()) / 1000), total = (f.minutes || 25) * 60;
+    $('focus').hidden = false;
+    $('focusLeft').textContent = Math.floor(left / 60) + ':' + pad2(left % 60) + ' 남음';
+    $('focusBar').style.width = Math.max(0, Math.min(100, 100 * (1 - left / total))) + '%';
+  } else $('focus').hidden = true;
+  const b = dash.banner;
+  const showBanner = !!(b && b.text && (!b.until || Date.parse(b.until) > Date.now()));
+  $('banner').classList.toggle('on', showBanner);
+  if (showBanner) $('bannerText').textContent = b.text;
+  const night = inNight(d) && !showBanner && !$('full').classList.contains('on');
+  $('night').classList.toggle('on', night);
+  if (night) { $('nightTime').textContent = hm; $('nightDate').textContent = $('date').textContent; }
 }
 const SKY = c => c === 0 ? '맑음' : c <= 2 ? '구름 조금' : c === 3 ? '흐림' : c <= 48 ? '안개' : c <= 57 ? '이슬비'
   : c <= 67 ? '비' : c <= 77 ? '눈' : c <= 82 ? '소나기' : c <= 86 ? '눈보라' : '뇌우';
@@ -131,45 +178,31 @@ async function weather() {
 }
 
 /* ---------- 2~5. 상황판 ---------- */
-let dash = EMPTY_DASH;
-let cal = { events: [], ddays: [] }, calUrl = '';
-async function loadCal() {             // 애플 캘린더(앱스 스크립트) 일정 받아오기
-  if (!calUrl) { cal = { events: [], ddays: [] }; renderDash(); return; }
-  try {
-    const j = await (await fetch(calUrl)).json();
-    if (j.ok) { cal = { events: j.events || [], ddays: j.ddays || [] }; renderDash(); $('status').textContent = ''; }
-    else $('status').textContent = '캘린더 오류: ' + j.error;
-  } catch (e) { $('status').textContent = '캘린더를 불러오지 못했습니다'; }
-}
 const STATE_COLOR = { '사무실': '#5cc489', '외근': '#f0b45c', '심방': '#6fa8f0', '회의': '#b48cf0', '휴무': '#8592a8' };
 function renderDash() {
-  // 이번 주
+  $('motto').textContent = dash.motto || '';
   const days = weekDays(), today = dayKey(new Date());
   $('weekLabel').textContent = `${days[0].getMonth() + 1}.${days[0].getDate()} – ${days[6].getMonth() + 1}.${days[6].getDate()}`;
   $('week').replaceChildren(...days.map(d => {
     const k = dayKey(d), row = el('div', 'day' + (k === today ? ' today' : ''));
-    row.append(el('div', 'd', ` ${DAYS[d.getDay()]} ${d.getDate()}`));
+    row.append(el('div', 'd', `${DAYS[d.getDay()]} ${d.getDate()}`));
     const evs = [...(dash.events || []), ...cal.events].filter(e => e.date === k).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
     const box = el('div', 'ev');
-    if (!evs.length) box.append(el('span', 'muted', ''));
     evs.forEach((e, i) => { if (i) box.append(' · '); if (e.time) box.append(el('span', '', e.time)); box.append(e.title); });
     row.append(box); return row;
   }));
-  // 내 상태 + 전달 메모
   const st = dash.status || {};
   $('state').querySelector('i').style.background = STATE_COLOR[st.state] || '#8592a8';
   $('state').querySelector('span').textContent = st.state || '-';
   $('back').textContent = st.back ? st.back + ' 복귀' : '';
   const notes = (dash.notes || []).slice(-5).reverse();
   $('notes').replaceChildren(...(notes.length ? notes.map(n => el('div', 'note', n.text)) : [el('div', 'empty', '메모 없음')]));
-  // D-day (지난 일정은 숨김, 가까운 순 5개)
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const dd = [...(dash.ddays || []), ...cal.ddays].filter(d => new Date(d.date + 'T00:00:00') >= t0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
   $('ddays').replaceChildren(...(dd.length ? dd.map(d => {
     const r = el('div', 'dd'), txt = ddayText(d.date);
     r.append(el('div', 'n', d.title), el('div', 'c' + (/^D-(DAY|[0-7])$/.test(txt) ? ' soon' : ''), txt)); return r;
   }) : [el('div', 'empty', '등록된 D-day 없음')]));
-  // 업무 보드
   const cols = [['todo', '할 일'], ['doing', '진행'], ['done', '완료']];
   $('tasks').replaceChildren(...cols.map(([k, name]) => {
     const items = (dash.tasks || []).filter(t => t.state === k);
@@ -180,13 +213,8 @@ function renderDash() {
 }
 
 /* ---------- 6. 펜슬 메모 ---------- */
-let key = loadKey();
-if (!key) { key = newKey(); saveKey(key); }
-const { board, strokes } = refs(key);
 let page = 1, list = [], live = null, unsub = null, hideTimer = null, mini, full, ready = false;
-
-let rotation = 0;
-function placeStage() {                // 화면 방향: 0 = 가로, 90·270 = 세로로 세운 TV
+function placeStage() {
   const portrait = rotation === 90 || rotation === 270;
   const W = portrait ? innerHeight : innerWidth, H = portrait ? innerWidth : innerHeight;
   const st = $('stage');
@@ -200,7 +228,7 @@ function layout() {
   const S = placeStage();
   const mb = { width: $('mini').offsetWidth, height: $('mini').offsetHeight };
   let w = mb.width, h = w / RATIO; if (h > mb.height) { h = mb.height; w = h * RATIO; }
-  w = Math.floor(w); h = Math.floor(h);
+  w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h));
   mini = { paper: fitCanvas($('miniPaper'), w, h), ink: fitCanvas($('miniInk'), w, h) };
   for (const c of [$('miniPaper'), $('miniInk')]) { c.style.left = Math.floor((mb.width - w) / 2) + 'px'; c.style.top = '0px'; }
   let fh = Math.floor(S.H * 0.88), fw = Math.floor(fh * RATIO);
@@ -222,7 +250,7 @@ function renderInk() {
   $('miniPage').textContent = page + ' / ' + PAGES;
   $('fullTag').textContent = '펜슬 메모 · ' + page;
 }
-function showFull() {                   // 필기가 들어오면 크게 보여 주고, 잠잠해지면 상황판으로
+function showFull() {
   if (!ready) return;
   $('full').classList.add('on');
   clearTimeout(hideTimer);
@@ -233,7 +261,7 @@ function watchPage() {
   let first = true, sig = '';
   unsub = onSnapshot(query(strokes, where('page', '==', page)), snap => {
     const ids = snap.docs.map(d => d.id).sort().join(',');
-    if (!first && ids === sig) return;          // 실제로 바뀐 게 없으면 무시
+    if (!first && ids === sig) return;
     list = snap.docs.map(d => d.data()).sort((a, b) => (a.t || 0) - (b.t || 0));
     renderInk();
     if (!first) showFull();
@@ -242,6 +270,7 @@ function watchPage() {
   }, e => { $('status').textContent = '메모 연결 실패 (' + e.code + ')'; });
 }
 
+/* ---------- 연결 ---------- */
 const padUrl = new URL('pad.html?k=' + key, location.href).href;
 try { const q = qrcode(0, 'M'); q.addData(padUrl); q.make(); $('qr').innerHTML = q.createSvgTag({ margin: 0, scalable: true }); }
 catch (e) { $('qr').hidden = true; $('pairText').textContent = '아이패드 주소: ' + padUrl; }
@@ -249,6 +278,9 @@ catch (e) { $('qr').hidden = true; $('pairText').textContent = '아이패드 주
 onSnapshot(board, snap => {
   if (!snap.exists()) { setDoc(board, { page: 1, live: null }).catch(() => {}); return; }
   const d = snap.data();
+  // 숨겨진 관리자 페이지에서 보낸 원격 명령
+  if (d.cmd && d.cmd.reload && Date.parse(d.cmd.reload) > LOADED) { location.reload(); return; }
+  if (d.cmd && d.cmd.memo && Date.parse(d.cmd.memo) > Date.now() - 10000) showFull();
   const p = Math.min(PAGES, Math.max(1, Number(d.page) || 1));
   live = d.live || null;
   if (p !== page) { page = p; list = []; watchPage(); showFull(); }
@@ -259,16 +291,28 @@ onSnapshot(board, snap => {
 
 onSnapshot(dashRef(key), snap => {
   dash = snap.exists() ? { ...EMPTY_DASH, ...snap.data() } : EMPTY_DASH;
+  cal = parseCalText(dash.calText);
   const r = [0, 90, 270].includes(Number(dash.rotation)) ? Number(dash.rotation) : 0;
   if (r !== rotation) { rotation = r; layout(); }
-  if ((dash.calendarUrl || '') !== calUrl) { calUrl = dash.calendarUrl || ''; loadCal(); }
-  renderDash();
+  if ((dash.theme || 'navy') !== theme) { theme = dash.theme || 'navy'; applyTheme($('stage'), theme); }
+  renderDash(); tick();
 }, e => { $('status').textContent = '상황판 연결 실패 (' + e.code + ')'; });
 
+/* ---------- 관리자 페이지가 보는 TV 상태 (5분마다 보고) ---------- */
+function heartbeat() {
+  updateDoc(board, { tv: { seen: new Date().toISOString(), w: innerWidth, h: innerHeight, rotation, theme, version: VERSION, ua: navigator.userAgent.slice(0, 160) } }).catch(() => {});
+}
+
+/* ---------- 잔상 방지: 10분마다 화면 전체를 몇 픽셀씩 옮김 ---------- */
+let shift = 0;
+function antiBurn() { shift = (shift + 1) % 4; const o = [[0, 0], [3, 2], [-2, 3], [2, -3]][shift]; $('grid').style.transform = `translate(${o[0]}px, ${o[1]}px)`; }
+
+applyTheme($('stage'), 'navy'); theme = 'navy';
+layout(); renderDash(); watchPage();
 tick(); setInterval(tick, 1000);
 weather(); setInterval(weather, 15 * 60 * 1000);
-setInterval(loadCal, 5 * 60 * 1000);
-renderDash(); layout(); watchPage();
+setTimeout(heartbeat, 5000); setInterval(heartbeat, 5 * 60 * 1000);
+setInterval(antiBurn, 10 * 60 * 1000);
 addEventListener('resize', layout);
 </script>
 </body>
