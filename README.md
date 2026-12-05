@@ -55,15 +55,7 @@ BE43FX-H 같은 비즈니스 TV는 펌웨어에 따라 개발자 모드가 막�
 
 ---
 
-# 사무실 보드 (board/)
-사무실 옆 TV에 띄우는 개인 상황판과 아이패드 펜슬 메모입니다. 위의 사이니지와는 화면·데이터가 따로 움직입니다.
-자세한 사용법은 [board/README.md](board/README.md)를 보세요.
-
-| 용도 | 주소 |
-|---|---|
-| 사무실 TV | https://shepherdsdesk.github.io/portrait-signage/board/?k=연결키 |
-| 아이패드 펜슬 메모 | https://shepherdsdesk.github.io/portrait-signage/board/pad.html?k=연결키 (TV의 QR로 열기) |
-| 상황판 편집 | https://shepherdsdesk.github.io/portrait-signage/board/edit.html?k=연결키 |
-| 관리자 (숨김) | https://shepherdsdesk.github.io/portrait-signage/board/admin.html?k=연결키 |
-
-연결 키는 공개 저장소에 적지 않습니다. 관리자 페이지의 "연결 정보"에서 확인하세요.
+# 사무실 보드 → 별도 저장소로 이사
+사무실 보드는 [shepherdsdesk/office-board](https://github.com/shepherdsdesk/office-board)와 전용 Firebase 프로젝트로 옮겼습니다.
+새 주소: https://shepherdsdesk.github.io/office-board/?k=연결키
+옛 `board/` 주소로 들어오면 새 주소로 자동으로 넘어갑니다.
