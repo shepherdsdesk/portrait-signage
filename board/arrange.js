@@ -73,7 +73,7 @@ export function arrange({grid, toolbar, editButton, notice, change, always=false
   };
   mode(always);
   return function render(d){
-    const edition=preview || (editions.includes(d.edition)?d.edition:"journal");
+    const edition=preview || (editions.includes(d.edition)?d.edition:(d.theme==='starry'?'sky':['diary','note'].includes(d.theme)?'journal':'atlas'));
     surface.dataset.edition=selector.value=edition;
     const order=orderOf(d.tileOrder);cards.forEach(c=>{
       const pos=order.indexOf(c.dataset.tile);c.style.gridArea='s'+pos;c.style.order=String(pos);

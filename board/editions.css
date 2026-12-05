@@ -45,3 +45,8 @@
 #stage[data-edition=sky] #grid #hero{border-color:#ceef51}
 #stage[data-edition=sky]:not(.portrait) #grid:not(.equalTiles),.layoutMini[data-edition=sky]:not(.equalTiles){grid-template-columns:28fr 27fr 45fr;grid-template-rows:33fr 25fr 27fr 15fr;grid-template-areas:"s0 s0 s3" "s1 s4 s3" "s2 s4 s3" "s2 s4 s5"}
 #stage:is([data-edition=sky],[data-edition=journal]).portrait #grid:not(.equalTiles){grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1.35fr 1fr;grid-template-areas:"s0 s0" "s1 s4" "s3 s3" "s2 s5"}
+#stage[data-edition=journal] #notes .paper,#stage[data-edition=sky] #notes .paper{font-family:'Nanum Pen Script','Apple SD Gothic Neo',cursive;font-size:calc(4.3 * var(--u))}
+#stage[data-edition=journal] #grid .stickyPanel{background:var(--leaf) left bottom / auto 25% no-repeat}
+#stage[data-edition=journal] #notes .paper[data-shape=list]::before{background:var(--clip) center/contain no-repeat;box-shadow:none;width:2em;height:1.3em;top:-.85em}
+#stage[data-edition=sky] #mast{color:#f9f7ff}
+#stage[data-edition=sky] #grid .title,#stage[data-edition=sky] #grid .taskLine{color:#f2f3ff}
