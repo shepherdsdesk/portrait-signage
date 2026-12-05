@@ -61,7 +61,7 @@
   #msg:not(:empty){background:#243652;color:white;padding:10px;z-index:4}
   @media(max-width:600px){.noteCompose,.noteRow{grid-template-columns:1fr}main{grid-template-columns:minmax(0,1fr)}}
 </style>
-<link rel="stylesheet" href="atlas.css?v=paper2"><link rel="stylesheet" href="editions.css?v=4"></head>
+<link rel="stylesheet" href="atlas.css?v=b1205"><link rel="stylesheet" href="editions.css?v=b1205"></head>
 <body>
 <nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" id="secret" href="#">상황판 편집</a></nav>
 <div id="tabs"></div><main id="main">
@@ -123,12 +123,12 @@
   </section>
 </main>
 <div id="msg"></div>
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=b1205"></script>
 <script type="module">
-import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, THEMES, dayKey, ddayText, uid, FONTS, FONT_SIZE, applyFonts } from './common.js';
+import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, THEMES, dayKey, ddayText, uid, FONTS, FONT_SIZE, applyFonts } from './common.js?v=b1205';
 
-import { initEditor } from './editor-studio.js?v=paper2';
-import { db } from './common.js';
+import { initEditor } from './editor-studio.js?v=b1205';
+import { db } from './common.js?v=b1205';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -149,7 +149,7 @@ async function change(mutator){
     if(JSON.stringify(data)!==before)tx.set(ref,data,{merge:true});
   });
 }
-import { tiles, arrange } from './arrange.js?v=editions4';
+import { tiles, arrange } from './arrange.js?v=b1205';
 for(const [id,label] of Object.entries(tiles)){const tile=el('div','',label);tile.dataset.tile=id;$('layoutMini').append(tile);}
 const renderOrder=arrange({grid:$('layoutMini'),toolbar:$('miniTools'),notice:$('miniNotice'),change,always:true});
 const renderStudio=initEditor({key,getDash:()=>dash,change,msg});

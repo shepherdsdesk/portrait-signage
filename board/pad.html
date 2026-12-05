@@ -52,10 +52,10 @@
   <div id="stage"><div id="sheet"><canvas id="paper"></canvas><canvas id="ink"></canvas></div></div>
   <div id="msg"></div>
 </div>
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=b1205"></script>
 <script type="module">
 import { refs, loadKey, saveKey, validKey, setDoc, updateDoc, addDoc, deleteDoc, getDocs, onSnapshot, query, where, writeBatch, db, doc,
-  drawStroke, drawPaper, fitCanvas, hits, RATIO, COLORS, WIDTHS } from './common.js';
+  drawStroke, drawPaper, fitCanvas, hits, RATIO, COLORS, WIDTHS } from './common.js?v=b1205';
 
 const $ = id => document.getElementById(id);
 const msg = t => { $('msg').textContent = t || ''; };
