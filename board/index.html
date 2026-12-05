@@ -97,7 +97,52 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="skins.css?v=4">
-<link rel="stylesheet" href="editions.css?v=4"></head>
+<link rel="stylesheet" href="editions.css?v=4"><style>
+/* The diary uses live paper surfaces so the desk grain continues around each note. */
+#stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging){
+ background-image:var(--leaf);background-position:35% 98%;background-size:auto 20%;background-repeat:no-repeat
+}
+#stage[data-sheet=diary] #grid .stickyPanel #notes{
+ display:flex;flex-flow:row wrap;align-items:flex-start;align-content:flex-start;
+ justify-content:flex-start;overflow:auto;padding:calc(4 * var(--u)) 3% calc(3 * var(--u));gap:calc(4 * var(--u)) 5%
+}
+#stage[data-sheet=diary] #grid #notes .paper{
+ --stock:#f7cf83;--tilt:-1.4deg;position:relative;display:flex;align-self:flex-start;align-items:center;justify-content:center;
+ flex:0 0 auto;width:fit-content;min-width:28%;max-width:46%;min-height:3.5em;
+ padding:.72em .55em .62em;box-sizing:border-box;transform:rotate(var(--tilt));isolation:isolate;
+ background:transparent!important;border:0;border-radius:0;box-shadow:none;
+ font:400 calc(5.4 * var(--u))/1.13 'Nanum Pen Script',cursive;color:#44251e;text-align:center;
+ filter:drop-shadow(.06em .16em .11em #5635144d)
+}
+#stage[data-sheet=diary] #grid #notes .paper::before{
+ content:"";display:block;position:absolute;inset:0;width:auto;height:auto;margin:0;z-index:-1;
+ background:linear-gradient(165deg,#ffffff25,transparent 58%,#b7792914),url('art/linen.webp') center/13em,var(--stock);
+ background-blend-mode:normal,multiply,normal;filter:none;transform:none;border:0;box-shadow:none;
+ clip-path:polygon(.4% 1%,34% .4%,72% .8%,99.6% 0,100% 96.2%,96% 98.5%,64% 100%,18% 99.2%,0 98%)
+}
+#stage[data-sheet=diary] #grid #notes .paper::after{
+ content:"";display:block;position:absolute;inset:-.35em auto auto 36%;margin:0;width:28%;height:.64em;
+ border:0;border-radius:0;background:linear-gradient(112deg,#f1debaad,#ead7b2d9 58%,#f6e7c9ba);
+ box-shadow:0 1px 2px #664c2929;transform:rotate(-3deg)
+}
+#stage[data-sheet=diary] #grid #notes .paper:nth-child(even){--tilt:1.2deg;margin-top:.82em}
+#stage[data-sheet=diary] #grid #notes .paper:nth-child(even)::after,
+#stage[data-sheet=diary] #grid #notes .paper[data-shape=square]::after{
+ left:45%;width:.55em;height:.55em;border-radius:50%;background:radial-gradient(at 32% 23%,#fff0c4,#cb9b4e 45%,#806020 83%);box-shadow:.02em .06em .09em #50341580
+}
+#stage[data-sheet=diary] #grid #notes .paper[data-color=rose]{--stock:#f2baaa}
+#stage[data-sheet=diary] #grid #notes .paper[data-color=sage]{--stock:#cad0a7}
+#stage[data-sheet=diary] #grid #notes .paper[data-color=sky]{--stock:#bbd7e1}
+#stage[data-sheet=diary] #grid #notes .paper[data-shape=square]{width:4.3em;min-width:0;min-height:4.3em}
+#stage[data-sheet=diary] #grid #notes .paper[data-shape=list]{min-height:4.7em;text-align:left}
+#stage[data-sheet=diary] #grid #notes .paper[data-shape=list]::after{left:39%;top:-.65em;width:22%;height:1.1em;background:var(--clip) center/contain no-repeat;border-radius:0;box-shadow:none}
+#stage[data-sheet=diary] #grid #notes .paper[data-shape=ink]{width:44%}
+#stage[data-sheet=diary] #grid #notes .paper span{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+#stage[data-sheet=diary] #grid #week:has(.empty){display:block;flex:1;background:repeating-linear-gradient(transparent 0 calc(5.6 * var(--u) - 1px),#8f775344 calc(5.6 * var(--u) - 1px) calc(5.6 * var(--u)))}
+#stage[data-sheet=diary] #grid #week .empty{display:block;position:static;visibility:visible;opacity:1;color:#71634d;font-size:calc(2.15 * var(--u));padding:.65em .25em}
+#stage[data-sheet=diary] #grid .pencilPanel #mini canvas{border:0;outline:0;box-shadow:none;background:transparent}
+#stage[data-sheet=diary].portrait #grid #notes .paper{font-size:calc(3.7 * var(--u))!important}
+</style></head>
 <body>
 <div id="stage"><canvas id="skinStars"></canvas><header id="mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="skinLogo" id="mLogo"></span><span id="mTitle">사역 보드</span><i class="mrule r1"></i><span class="mcell" id="mTime"></span><span class="mcell" id="mWeather"></span><span class="mcell" id="mDate"></span><i class="mrule r2"></i><span class="mcell" id="mState"></span><button type="button" id="arrangeToggle">배치 편집</button></header><div id="boardTools" hidden><span id="boardNotice" role="status"></span><select data-edition aria-label="보드 디자인"><option value="diary">목회 다이어리</option><option value="journal">종이 수첩</option><option value="sky">별빛 천문대</option><option value="atlas">컬러 모자이크</option></select><button data-style>균등 배치로</button><button data-reset>기본 배치</button></div>
   <div id="grid">
