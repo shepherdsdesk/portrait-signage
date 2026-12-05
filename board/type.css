@@ -1,3 +1,20 @@
-/* 편집 화면에서 고른 글꼴. 포스트잇은 따로 고름 */
-#stage.bodyFont, #stage.bodyFont *:not(.paper):not(.paper *):not(svg):not(svg *) { font-family: var(--bodyFont) !important; }
+/* 편집 화면의 글자 크기·글꼴 설정은 '내용'에만 적용합니다.
+   제목(사역 보드, 칸 이름), 시계, 날짜는 디자인 그대로 둡니다. */
+#stage { --u0: 1vh; --fs: 1; }
+
+/* 내용 칸 안에서만 글자 단위(--u)를 설정 배율만큼 키우거나 줄임 */
+#stage :is(#tasks, #week, #hero, #ddays, #notes, #noteWall, #specialBody) {
+  --u: calc(var(--u0) * var(--fs));
+}
+/* 할 일 칸이 작을 때 쓰는 고정 크기도 배율을 따르게 */
+@container (max-height:155px) {
+  #stage #grid #tasks .taskLine { font-size: calc(clamp(15px, 19cqh, 32px) * var(--fs)) !important; }
+}
+
+/* 본문 글꼴: 내용 칸에만 */
+#stage.bodyFont :is(#tasks, #week, #hero, #ddays, #specialBody),
+#stage.bodyFont :is(#tasks, #week, #hero, #ddays, #specialBody) *:not(.paper):not(.paper *):not(svg):not(svg *) {
+  font-family: var(--bodyFont) !important;
+}
+/* 포스트잇 글꼴은 따로 */
 #stage.noteFont .paper, #stage.noteFont .paper * { font-family: var(--noteFont) !important; }
