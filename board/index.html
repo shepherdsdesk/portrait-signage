@@ -97,7 +97,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="skins.css?v=b1205">
-<link rel="stylesheet" href="editions.css?v=b1205"><link rel="stylesheet" href="type.css?v=b1205"><style>
+<link rel="stylesheet" href="editions.css?v=b1205"><link rel="stylesheet" href="type.css?v=b1205b"><style>
 /* The diary uses live paper surfaces so the desk grain continues around each note. */
 #stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging){
  background-image:var(--leaf);background-position:35% 98%;background-size:auto 20%;background-repeat:no-repeat
@@ -367,7 +367,10 @@ function placeStage() {
   st.style.width = W + 'px'; st.style.height = H + 'px';
   st.style.transform = 'translate(-50%,-50%) rotate(' + rotation + 'deg)';
   st.classList.toggle('portrait', portrait);
-  st.style.setProperty('--u', (portrait ? Math.min(H, W * 1.25) : H) / 100 * fontScale(dash.fontSize) + 'px');   // 글자 크기 설정 반영
+  const u0 = (portrait ? Math.min(H, W * 1.25) : H) / 100;
+  st.style.setProperty('--u', u0 + 'px');                        // 제목·틀은 그대로
+  st.style.setProperty('--u0', u0 + 'px');
+  st.style.setProperty('--fs', fontScale(dash.fontSize));        // 글자 크기 설정은 내용에만 (type.css)
   return { W, H };
 }
 function layout() {
