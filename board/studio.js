@@ -20,6 +20,7 @@ export function paper(note) {
   const longest=Math.max(...lines.map(units));
   const shape=note.ink?'ink':lines.length>1||longest>30?'list':longest<=5?'square':'strip';
   card.dataset.shape=shape;
+  card.dataset.color=note.color || 'lemon';
   card.style.setProperty('--note-width',Math.min(18,Math.max(5,longest+1.7))+'em');
   card.className='paper'; card.style.background=papers[note.color] || papers.lemon;
   const label=document.createElement('span'); label.textContent=note.text || (note.ink ? '' : '메모'); card.append(label);
@@ -28,3 +29,4 @@ export function paper(note) {
   }
   return card;
 }
+

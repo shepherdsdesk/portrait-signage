@@ -76,6 +76,8 @@ export function arrange({grid, toolbar, editButton, notice, change, always=false
     const edition=preview || (editions.includes(d.edition)?d.edition:(d.theme==='starry'?'sky':['diary','note'].includes(d.theme)?'journal':'atlas'));
     surface.dataset.edition=selector.value=edition;
     const order=orderOf(d.tileOrder);cards.forEach(c=>{
+      const reading=order.filter(id=>id!=='clock' && id!=='events');
+      c.dataset.sheetSlot='j'+reading.indexOf(c.dataset.tile);
       const pos=order.indexOf(c.dataset.tile);c.style.gridArea='s'+pos;c.style.order=String(pos);
     });
     grid.classList.toggle('equalTiles',d.tileStyle==='equal');

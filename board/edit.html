@@ -53,7 +53,7 @@
   #msg:not(:empty){background:#243652;color:white;padding:10px;z-index:4}
   @media(max-width:600px){.noteCompose,.noteRow{grid-template-columns:1fr}main{grid-template-columns:minmax(0,1fr)}}
 </style>
-<link rel="stylesheet" href="atlas.css?v=paper2"><link rel="stylesheet" href="editions.css?v=2"></head>
+<link rel="stylesheet" href="atlas.css?v=paper2"><link rel="stylesheet" href="editions.css?v=3"></head>
 <body>
 <nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" id="secret" href="#">상황판 편집</a></nav>
 <div id="tabs"></div><main id="main">
@@ -134,7 +134,7 @@ async function change(mutator){
     if(JSON.stringify(data)!==before)tx.set(ref,data,{merge:true});
   });
 }
-import { tiles, arrange } from './arrange.js?v=editions2';
+import { tiles, arrange } from './arrange.js?v=editions3';
 for(const [id,label] of Object.entries(tiles)){const tile=el('div','',label);tile.dataset.tile=id;$('layoutMini').append(tile);}
 const renderOrder=arrange({grid:$('layoutMini'),toolbar:$('miniTools'),notice:$('miniNotice'),change,always:true});
 const renderStudio=initEditor({key,getDash:()=>dash,change,msg});

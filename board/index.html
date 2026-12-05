@@ -97,7 +97,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="skins.css?v=4">
-<link rel="stylesheet" href="editions.css?v=2"></head>
+<link rel="stylesheet" href="editions.css?v=3"></head>
 <body>
 <div id="stage"><canvas id="skinStars"></canvas><header id="mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="skinLogo" id="mLogo"></span><span id="mTitle">사역 보드</span><i class="mrule r1"></i><span class="mcell" id="mTime"></span><span class="mcell" id="mWeather"></span><span class="mcell" id="mDate"></span><i class="mrule r2"></i><span class="mcell" id="mState"></span><button type="button" id="arrangeToggle">배치 편집</button></header><div id="boardTools" hidden><span id="boardNotice" role="status"></span><select data-edition aria-label="보드 디자인"><option value="journal">종이 수첩</option><option value="sky">별빛 천문대</option><option value="atlas">컬러 모자이크</option></select><button data-style>균등 배치로</button><button data-reset>기본 배치</button></div>
   <div id="grid">
@@ -129,7 +129,7 @@ import { refs, dashRef, loadKey, newKey, saveKey, setDoc, updateDoc, onSnapshot,
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-import { upcoming, visibleNotes, paper, weekStart } from './studio.js?v=paper2';
+import { upcoming, visibleNotes, paper, weekStart } from './studio.js?v=paper3';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const FULL_MS = 90 * 1000;              // 마지막 필기 후 메모 전체 화면 유지 시간
 const LOADED = Date.now();
@@ -138,7 +138,7 @@ const pad2 = n => String(n).padStart(2, '0');
 let key = loadKey();
 if (!key) { key = newKey(); saveKey(key); }
 const { board, strokes } = refs(key);
-import { arrange } from './arrange.js?v=editions2';
+import { arrange } from './arrange.js?v=editions3';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { db, THEMES } from './common.js';
 import { SKINS, LOGO, LEAF, CLIP, SCENE, svgUrl, weatherIcon, drawSkinPaper, drawStars } from './skin.js';
@@ -173,10 +173,11 @@ function tick() {
   if(minute!==lastMinute){lastMinute=minute;drawStudio();}
   const d = new Date();
   $('pair').hidden = !(Number(dash.pairUntil) > d.getTime());
+  $('grid').classList.toggle('sheetClock',!!dash.motto || Date.parse(dash.focus?.until)>Date.now());
   const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   $('time').textContent = hm;
   $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
-  if (skin) { $('mTime').textContent = hm; $('mDate').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`; }
+  if (skin || $('stage').dataset.edition==='journal') { $('mTime').textContent = hm; $('mDate').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`; }
   if (dayKey(d) !== lastDay) { lastDay = dayKey(d); renderDash(); }
   const f = dash.focus;
   if (f && f.until && Date.parse(f.until) > Date.now()) {
@@ -236,6 +237,7 @@ function renderDash() {
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const dd = [...(dash.ddays || []), ...cal.ddays].filter(d => new Date(d.date + 'T00:00:00') >= t0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
 
+  $('grid').classList.toggle('sheetEvents',!!dd.length || (dash.slot==='photo' && !!dash.frame));
   $('ddays').replaceChildren(...(dd.length ? dd.map(d => {
     const r = el('div', 'dd'), txt = ddayText(d.date);
     r.append(el('div', 'n', d.title), el('div', 'c' + (/^D-(DAY|[0-7])$/.test(txt) ? ' soon' : ''), txt)); return r;

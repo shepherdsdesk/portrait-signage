@@ -50,3 +50,53 @@
 #stage[data-edition=journal] #notes .paper[data-shape=list]::before{background:var(--clip) center/contain no-repeat;box-shadow:none;width:2em;height:1.3em;top:-.85em}
 #stage[data-edition=sky] #mast{color:#f9f7ff}
 #stage[data-edition=sky] #grid .title,#stage[data-edition=sky] #grid .taskLine{color:#f2f3ff}
+
+/* One continuous sheet: masthead, narrow to-do rail, open pinboard and ruled footer. */
+#stage[data-edition=journal]{background:#f5ead7 url('art/linen.webp') repeat;background-size:calc(24 * var(--u)) auto}
+#stage[data-edition=journal]:not(.portrait):has(#grid:not(.equalTiles)) #mast,
+#stage[data-edition=journal] #mast{position:relative;left:auto;top:auto;z-index:1;display:flex;width:98%;height:11%;margin:auto;padding:0 .5%;gap:1.2%;border-bottom:2px solid #415639;box-sizing:border-box;white-space:nowrap}
+#stage[data-edition=journal] #mast .mcell{display:block;font-size:calc(2.65 * var(--u));color:#2e442d;padding-right:1.2%;border-right:1px solid #506147}
+#stage[data-edition=journal] #mast .mcell:empty,#stage[data-edition=journal] #mast #mState{display:none}
+#stage[data-edition=journal] #mast #mTime{order:1;font:bold calc(4.8 * var(--u))/1 Georgia,serif}
+#stage[data-edition=journal] #mWeather{order:2}#stage[data-edition=journal] #mWeather svg{width:1.3em;height:1.3em;vertical-align:middle}
+#stage[data-edition=journal] #mDate{order:3}
+#stage[data-edition=journal] #mast .mrule{display:block;flex:1;min-width:.15em;border-block:1px solid #4e593a;height:.1em}
+#stage[data-edition=journal] #mast .r1{order:4}#stage[data-edition=journal] #mTitle{order:5;font-weight:800}
+#stage[data-edition=journal] #mast .r2{order:6}
+#stage[data-edition=journal] #mast #arrangeToggle{order:7;margin:0;font:700 calc(2.5 * var(--u))/1.3 inherit}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging){
+ height:89%;padding:0 1% 1%;gap:0;grid-template-columns:18fr 32fr 50fr;grid-template-rows:minmax(0,61fr) minmax(0,39fr);grid-template-areas:"j0 j2 j2" "j3 j3 j1";
+}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging):is(.sheetEvents,.sheetClock){grid-template-rows:minmax(0,57fr) minmax(0,32fr) minmax(0,11fr);grid-template-areas:"j0 j2 j2" "j3 j3 j1" "extras extras extras"}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging).sheetEvents.sheetClock{grid-template-areas:"j0 j2 j2" "j3 j3 j1" "clock clock extras"}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging) [data-sheet-slot=j0]{grid-area:j0!important;border-right:1px solid #566346}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging) [data-sheet-slot=j1]{grid-area:j1!important;border-left:1px solid #566346;border-top:2px solid #516144}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging) [data-sheet-slot=j2]{grid-area:j2!important}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging) [data-sheet-slot=j3]{grid-area:j3!important;border-top:2px solid #516144}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging) :is([data-tile=clock],[data-tile=events]){display:none}
+#stage[data-edition=journal]:not(.portrait) #grid.sheetClock:not(.equalTiles):not(.arranging) [data-tile=clock],
+#stage[data-edition=journal]:not(.portrait) #grid.sheetEvents:not(.equalTiles):not(.arranging) [data-tile=events]{display:flex;grid-area:extras!important;flex-direction:row;align-items:center;gap:1em}
+#stage[data-edition=journal]:not(.portrait) #grid.sheetClock.sheetEvents:not(.equalTiles):not(.arranging) [data-tile=clock]{grid-area:clock!important}
+#stage[data-edition=journal]:not(.portrait) #grid.sheetClock:not(.equalTiles):not(.arranging) .clock :is(#time,.calendar,#weather){display:none}
+#stage[data-edition=journal] #grid .panel{border:0;background:transparent;padding:calc(1.8 * var(--u))}
+#stage[data-edition=journal] #grid .title{font-weight:800;color:#611b22;letter-spacing:0;border-color:#617250}
+#stage[data-edition=journal] #grid .stickyPanel .title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#stage[data-edition=journal] #grid.arranging .stickyPanel .title{position:static;clip-path:none;width:auto;height:auto}
+#stage[data-edition=journal] #grid .stickyPanel #notes{flex:1;align-items:center;align-content:center;justify-content:space-around;padding:.7em 1em;gap:1em}
+#stage[data-edition=journal] #grid .stickyPanel .paper{align-self:center;background:transparent!important;box-shadow:none;transform:none;text-align:center;position:relative;isolation:isolate;padding:.72em .9em;min-width:0;max-width:100%;font-size:calc(4.5 * var(--u));line-height:1.25;color:#29281c}
+#stage[data-edition=journal] #grid .stickyPanel .paper::before{content:"";position:absolute;inset:-.3em -.4em -.55em;width:auto;height:auto;transform:none;box-shadow:none;border:0;border-radius:0;background:var(--slip) center/100% 100% no-repeat;z-index:-1;filter:hue-rotate(var(--spin,0deg))}
+#stage[data-edition=journal] #notes .paper{--slip:url('art/slip-strip.webp')}
+#stage[data-edition=journal] #notes .paper[data-shape=square]{--slip:url('art/slip-square.webp');min-height:4.8em}
+#stage[data-edition=journal] #notes .paper[data-shape=list]{--slip:url('art/slip-list.webp');padding-block:1.2em}
+#stage[data-edition=journal] #notes .paper[data-color=sky]{--spin:155deg}
+#stage[data-edition=journal] #notes .paper[data-shape=strip][data-color=rose]{--spin:-55deg}
+#stage[data-edition=journal] #notes .paper[data-shape=strip][data-color=sage]{--spin:35deg}
+#stage[data-edition=journal] #notes .paper[data-shape=square][data-color=lemon]{--spin:-25deg}
+#stage[data-edition=journal] #notes .paper[data-shape=square][data-color=rose]{--spin:-80deg}
+#stage[data-edition=journal] #notes .paper[data-shape=list][data-color=lemon]{--spin:45deg}
+#stage[data-edition=journal] #notes .paper[data-shape=list][data-color=sage]{--spin:75deg}
+#stage[data-edition=journal] #grid .pencilPanel #mini{background:radial-gradient(#7d8469 .85px,transparent 1px) 0 0/1.6em 1.6em;box-shadow:none}
+#stage[data-edition=journal] #grid #miniPaper{opacity:0}
+#stage[data-edition=journal] #grid #tasks .taskLine{font-size:calc(3.25 * var(--u));color:#35492e}
+#stage[data-edition=journal] #grid #week .day .ev{font-family:inherit;color:#344a30}
+#stage[data-edition=journal] #grid:not(.equalTiles).arranging{height:88%;grid-template-areas:"s0 s1 s2" "s3 s4 s5";grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr}
