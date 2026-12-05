@@ -97,7 +97,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="skins.css?v=4">
-<link rel="stylesheet" href="editions.css?v=5"><style>
+<link rel="stylesheet" href="editions.css?v=5"><link rel="stylesheet" href="type.css?v=1"><style>
 /* The diary uses live paper surfaces so the desk grain continues around each note. */
 #stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging){
  background-image:var(--leaf);background-position:35% 98%;background-size:auto 20%;background-repeat:no-repeat
@@ -204,7 +204,8 @@ if (!key) { key = newKey(); saveKey(key); }
 const { board, strokes } = refs(key);
 import { arrange } from './arrange.js?v=editions4';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { db, THEMES } from './common.js';
+import { db, THEMES, fontScale, applyFonts } from './common.js';
+let lastFontSize = null;
 import { SKINS, LOGO, LEAF, CLIP, SCENE, svgUrl, weatherIcon, drawSkinPaper, drawStars } from './skin.js';
 $('mLogo').innerHTML = LOGO;
 document.querySelector('#grid .clock').insertAdjacentHTML('afterbegin', SCENE);
@@ -274,6 +275,8 @@ async function weather() {
 /* ---------- 2~5. 상황판 ---------- */
 const STATE_COLOR = { '사무실': '#5cc489', '외근': '#f0b45c', '심방': '#6fa8f0', '회의': '#b48cf0', '휴무': '#8592a8' };
 function renderDash() {
+  applyFonts($('stage'), dash.bodyFont, dash.noteFont);
+  if ((dash.fontSize || 15) !== lastFontSize) { lastFontSize = dash.fontSize || 15; requestAnimationFrame(layout); }
   renderOrder(dash);
   const edition=$('stage').dataset.edition;
   $('stage').dataset.skin=edition==='atlas' ? (dash.theme || 'navy') : edition;
@@ -360,7 +363,7 @@ function placeStage() {
   st.style.width = W + 'px'; st.style.height = H + 'px';
   st.style.transform = 'translate(-50%,-50%) rotate(' + rotation + 'deg)';
   st.classList.toggle('portrait', portrait);
-  st.style.setProperty('--u', (portrait ? Math.min(H, W * 1.25) : H) / 100 + 'px');
+  st.style.setProperty('--u', (portrait ? Math.min(H, W * 1.25) : H) / 100 * fontScale(dash.fontSize) + 'px');   // 글자 크기 설정 반영
   return { W, H };
 }
 function layout() {

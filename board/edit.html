@@ -46,6 +46,14 @@
 
   [hidden]{display:none!important}#tabs,.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#tabs{max-width:1100px;margin:12px auto 0;padding:0 16px}
   #tabs button{flex:1}.controls{margin:.6em 0}.controls input{width:auto;max-width:100%}
+  .typeBox { margin-top: 14px; border-top: 1px solid #e3e8f0; padding-top: 12px; display: grid; gap: 10px; }
+  .typeRow { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: 10px; }
+  .typeRow select { grid-column: 2 / 4; width: 100%; }
+  .typeRow b { text-align: right; }
+  .typeRow input[type=range] { padding: 0; border: 0; background: transparent; }
+  .typePreview { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .typePreview div { background: #f4f1ea; border-radius: 10px; padding: 12px; text-align: center; font-size: 20px; }
+  #previewNote { background: #f3e7aa !important; }
   .noteCompose{display:grid;grid-template-columns:1fr 1fr;gap:16px}textarea,select{font:inherit;color:inherit;padding:.6em;border:1px solid #ccd6d0;border-radius:8px}
   textarea{width:100%;resize:vertical}#stickyInk{width:100%;height:120px;background:#faf8ed;touch-action:none;border:1px solid #ddd8c9;border-radius:8px}
   .noteRow{padding:12px 0;border-top:1px solid #ddd;display:grid;grid-template-columns:minmax(100px,24%) 1fr;gap:12px}
@@ -86,6 +94,13 @@
     <div class="states" id="rot" style="grid-template-columns:repeat(3,1fr)"></div>
     <div class="themes" id="themes"></div>
     <div class="empty">TV를 세로로 세웠다면 세로를 고르세요. 화면이 거꾸로 보이면 다른 세로 방향을 고르면 됩니다.</div>
+    <div class="typeBox">
+      <div class="typeRow"><span>글자 크기</span><input id="fontSize" type="range" min="5" max="30" step="1"><b id="fontSizeVal">15</b></div>
+      <div class="typeRow"><span>본문 글꼴</span><select id="bodyFont"></select></div>
+      <div class="typeRow"><span>포스트잇 글꼴</span><select id="noteFont"></select></div>
+      <div class="typePreview"><div id="previewBody">사역 보드 · 오늘 할 일 09:42</div><div id="previewNote">찬양팀에 순서 보내기</div></div>
+      <div class="empty">글자 크기는 5~30 (기본 15). 바꾸면 TV에 바로 반영됩니다.</div>
+    </div>
   </section>
 <section class="card"><h2>알림 배너</h2>
     <div class="row"><input id="bnText" placeholder="예: 잠시 회의 중입니다"></div>
@@ -110,7 +125,7 @@
 <div id="msg"></div>
 <script src="../firebase-config.js"></script>
 <script type="module">
-import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, THEMES, dayKey, ddayText, uid } from './common.js';
+import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, THEMES, dayKey, ddayText, uid, FONTS, FONT_SIZE, applyFonts } from './common.js';
 
 import { initEditor } from './editor-studio.js?v=paper2';
 import { db } from './common.js';
@@ -237,6 +252,28 @@ $('evAdd').onclick = addEvent; enter('evTitle', addEvent);
 $('ddAdd').onclick = addDday; enter('ddTitle', addDday);
 $('taskAdd').onclick = addTask; enter('taskTitle', addTask);
 $('evDate').value = dayKey(new Date());
+
+/* ---------- 글자 크기·글꼴 ---------- */
+const fontOpts = first => [new Option(first, ''), ...Object.entries(FONTS).map(([k, [name]]) => new Option(name, k))];
+$('bodyFont').replaceChildren(...fontOpts('테마 기본 글꼴'));
+$('noteFont').replaceChildren(...fontOpts('테마 기본 손글씨'));
+function showType(d) {
+  const fs = Number(d.fontSize) || FONT_SIZE.base;
+  if (document.activeElement !== $('fontSize')) $('fontSize').value = fs;
+  $('fontSizeVal').textContent = $('fontSize').value;
+  $('bodyFont').value = d.bodyFont || ''; $('noteFont').value = d.noteFont || '';
+  applyFonts(document.querySelector('.typePreview'), d.bodyFont, d.noteFont);
+  $('previewBody').style.fontFamily = FONTS[d.bodyFont] ? `"${FONTS[d.bodyFont][1]}"` : '';
+  $('previewNote').style.fontFamily = FONTS[d.noteFont] ? `"${FONTS[d.noteFont][1]}"` : '"Nanum Pen Script", cursive';
+}
+const saveType = fields => setDoc(ref, fields, { merge: true }).then(() => { $('msg').textContent = '저장됨 ✓'; setTimeout(() => $('msg').textContent = '', 1500); })
+  .catch(e => { $('msg').textContent = '저장 실패 — ' + (e.code || e.message); });
+$('fontSize').oninput = () => { $('fontSizeVal').textContent = $('fontSize').value; };
+$('fontSize').onchange = () => saveType({ fontSize: Number($('fontSize').value) });
+$('bodyFont').onchange = () => { saveType({ bodyFont: $('bodyFont').value }); showType({ ...dash, bodyFont: $('bodyFont').value, noteFont: $('noteFont').value }); };
+$('noteFont').onchange = () => { saveType({ noteFont: $('noteFont').value }); showType({ ...dash, bodyFont: $('bodyFont').value, noteFont: $('noteFont').value }); };
+onSnapshot(ref, snap => { if (snap.exists()) showType(snap.data()); });
+showType({});
 
 onSnapshot(ref, snap => {
   const d = snap.exists() ? snap.data() : {};
