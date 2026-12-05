@@ -1,0 +1,3 @@
+/* 편집 화면에서 고른 글꼴. 포스트잇은 따로 고름 */
+#stage.bodyFont, #stage.bodyFont *:not(.paper):not(.paper *):not(svg):not(svg *) { font-family: var(--bodyFont) !important; }
+#stage.noteFont .paper, #stage.noteFont .paper * { font-family: var(--noteFont) !important; }

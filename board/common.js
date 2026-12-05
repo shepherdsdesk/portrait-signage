@@ -142,3 +142,45 @@ export function ddayText(dateStr) {
   return n === 0 ? 'D-DAY' : n > 0 ? 'D-' + n : 'D+' + (-n);
 }
 export const uid = () => Math.random().toString(36).slice(2, 10);
+
+
+/* ---------- 글자 크기·글꼴 (편집 화면에서 고름) ---------- */
+// 글자 크기 5~30, 기본 15. 15일 때 지금 크기 그대로, 5는 0.6배, 30은 1.6배
+export const FONT_SIZE = { min: 5, max: 30, base: 15 };
+export function fontScale(v) {
+  const n = Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, Number(v) || FONT_SIZE.base));
+  return 0.6 + (n - FONT_SIZE.min) * 0.04;
+}
+// 무료 글꼴 (구글 폰트에서 바로 불러옴). [표시 이름, CSS 글꼴 이름, 불러올 굵기]
+export const FONTS = {
+  'nanum-gothic':   ['나눔고딕', 'Nanum Gothic', 'wght@400;700;800'],
+  'nanum-myeongjo': ['나눔명조', 'Nanum Myeongjo', 'wght@400;700;800'],
+  'nanum-pen':      ['나눔손글씨 펜', 'Nanum Pen Script', ''],
+  'nanum-brush':    ['나눔손글씨 붓', 'Nanum Brush Script', ''],
+  'nanum-coding':   ['나눔고딕코딩', 'Nanum Gothic Coding', 'wght@400;700'],
+  'gowun-dodum':    ['고운돋움', 'Gowun Dodum', ''],
+  'gowun-batang':   ['고운바탕', 'Gowun Batang', 'wght@400;700'],
+  'noto-sans':      ['본고딕 (Noto Sans)', 'Noto Sans KR', 'wght@400;500;700'],
+  'noto-serif':     ['본명조 (Noto Serif)', 'Noto Serif KR', 'wght@400;700'],
+  'song-myung':     ['송명', 'Song Myung', ''],
+  'jua':            ['주아', 'Jua', ''],
+  'do-hyeon':       ['도현', 'Do Hyeon', ''],
+  'gaegu':          ['개구 (손글씨)', 'Gaegu', 'wght@400;700'],
+  'hi-melody':      ['하이멜로디 (손글씨)', 'Hi Melody', '']
+};
+// 고른 글꼴만 불러오고 --bodyFont / --noteFont 변수를 정함
+export function applyFonts(el, body, note) {
+  const keys = [body, note].filter(k => FONTS[k]);
+  const id = 'userFonts', href = keys.length ? 'https://fonts.googleapis.com/css2?' + [...new Set(keys)].map(k => {
+    const [, fam, w] = FONTS[k]; return 'family=' + fam.replace(/ /g, '+') + (w ? ':' + w : '');
+  }).join('&') + '&display=swap' : '';
+  let link = document.getElementById(id);
+  if (href) {
+    if (!link) { link = document.createElement('link'); link.id = id; link.rel = 'stylesheet'; document.head.append(link); }
+    if (link.href !== href) link.href = href;
+  }
+  el.classList.toggle('bodyFont', !!FONTS[body]);
+  el.classList.toggle('noteFont', !!FONTS[note]);
+  if (FONTS[body]) el.style.setProperty('--bodyFont', `"${FONTS[body][1]}", sans-serif`);
+  if (FONTS[note]) el.style.setProperty('--noteFont', `"${FONTS[note][1]}", cursive`);
+}
