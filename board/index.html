@@ -142,6 +142,25 @@
 #stage[data-sheet=diary] #grid #week .empty{display:block;position:static;visibility:visible;opacity:1;color:#71634d;font-size:calc(2.15 * var(--u));padding:.65em .25em}
 #stage[data-sheet=diary] #grid .pencilPanel #mini canvas{border:0;outline:0;box-shadow:none;background:transparent}
 #stage[data-sheet=diary].portrait #grid #notes .paper{font-size:calc(3.7 * var(--u))!important}
+
+/* Align the notebook with the pinboard and reserve a deep writing area. */
+#stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging){
+ grid-template-rows:minmax(0,25fr) minmax(0,32fr) minmax(0,43fr);
+ grid-template-areas:"j0 j2 j2" "j3 j2 j2" "j3 j1 j1";
+ background-image:none
+}
+#stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging):is(.sheetEvents,.sheetClock){
+ grid-template-rows:minmax(0,22fr) minmax(0,29fr) minmax(0,37fr) minmax(0,12fr);
+ grid-template-areas:"j0 j2 j2" "j3 j2 j2" "j3 j1 j1" "extras extras extras"
+}
+#stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging).sheetEvents.sheetClock{
+ grid-template-areas:"j0 j2 j2" "j3 j2 j2" "j3 j1 j1" "clock clock extras"
+}
+#stage[data-sheet=diary] #mast #arrangeToggle{
+ font-family:inherit;font-size:clamp(12px,calc(1.55 * var(--u)),18px);font-weight:400;letter-spacing:0;
+ min-height:44px;min-width:44px;padding:0 .55em;border:0;background:transparent;box-shadow:none;color:#56604b
+}
+#stage[data-sheet=diary] #mast #arrangeToggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style></head>
 <body>
 <div id="stage"><canvas id="skinStars"></canvas><header id="mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="skinLogo" id="mLogo"></span><span id="mTitle">사역 보드</span><i class="mrule r1"></i><span class="mcell" id="mTime"></span><span class="mcell" id="mWeather"></span><span class="mcell" id="mDate"></span><i class="mrule r2"></i><span class="mcell" id="mState"></span><button type="button" id="arrangeToggle">배치 편집</button></header><div id="boardTools" hidden><span id="boardNotice" role="status"></span><select data-edition aria-label="보드 디자인"><option value="diary">목회 다이어리</option><option value="journal">종이 수첩</option><option value="sky">별빛 천문대</option><option value="atlas">컬러 모자이크</option></select><button data-style>균등 배치로</button><button data-reset>기본 배치</button></div>
