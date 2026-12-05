@@ -61,7 +61,7 @@ export function arrange({grid, toolbar, editButton, notice, change, always=false
   editButton?.addEventListener('click',()=>mode(!active));
   toolbar.querySelector('[data-reset]').onclick=()=>save(d=>{d.tileOrder=initial.slice();d.tileStyle='mosaic';});
   toolbar.querySelector('[data-style]').onclick=()=>save(d=>{d.tileStyle=d.tileStyle==='equal'?'mosaic':'equal';});
-  const editions=['journal','sky','atlas'];
+  const editions=['journal','diary','sky','atlas'];
   const selector=toolbar.querySelector('[data-edition]');
   const surface=grid.closest('#stage') || grid;
   const url=new URL(location.href);
@@ -73,8 +73,9 @@ export function arrange({grid, toolbar, editButton, notice, change, always=false
   };
   mode(always);
   return function render(d){
-    const edition=preview || (editions.includes(d.edition)?d.edition:(d.theme==='starry'?'sky':['diary','note'].includes(d.theme)?'journal':'atlas'));
-    surface.dataset.edition=selector.value=edition;
+    const edition=preview || (editions.includes(d.edition)?d.edition:(d.theme==='starry'?'sky':d.theme==='diary'?'diary':d.theme==='note'?'journal':'atlas'));
+    selector.value=surface.dataset.sheet=edition;
+    surface.dataset.edition=edition==='diary'?'journal':edition;
     const order=orderOf(d.tileOrder);cards.forEach(c=>{
       const reading=order.filter(id=>id!=='clock' && id!=='events');
       c.dataset.sheetSlot='j'+reading.indexOf(c.dataset.tile);

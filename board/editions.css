@@ -100,3 +100,28 @@
 #stage[data-edition=journal] #grid #tasks .taskLine{font-size:calc(3.25 * var(--u));color:#35492e}
 #stage[data-edition=journal] #grid #week .day .ev{font-family:inherit;color:#344a30}
 #stage[data-edition=journal] #grid:not(.equalTiles).arranging{height:88%;grid-template-areas:"s0 s1 s2" "s3 s4 s5";grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr}
+#stage[data-sheet=diary] #mast{height:14%!important;border-bottom:3px double #514e36;gap:2%}
+#stage[data-sheet=diary] #mast #mTitle{order:0;font-size:calc(8.6 * var(--u));letter-spacing:-.075em}
+#stage[data-sheet=diary] #mast #arrangeToggle{order:1;margin-right:auto;font-size:calc(2.6 * var(--u));color:#34482f}
+#stage[data-sheet=diary] #mast #mDate{order:2}
+#stage[data-sheet=diary] #mast #mTime{order:3;color:#591a1d;font-size:calc(8.8 * var(--u));padding-inline:.1em .25em}
+#stage[data-sheet=diary] #mast #mWeather{order:4;border:0}
+#stage[data-sheet=diary] #mast .mrule{display:none}
+#stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging){height:86%;grid-template-columns:31fr 31fr 38fr;grid-template-rows:minmax(0,25fr) minmax(0,48fr) minmax(0,27fr);grid-template-areas:"j0 j2 j2" "j3 j2 j2" "j3 . j1";background:var(--leaf) 39% 96% / 15% auto no-repeat}
+#stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging):is(.sheetEvents,.sheetClock){grid-template-rows:minmax(0,23fr) minmax(0,40fr) minmax(0,25fr) minmax(0,12fr);grid-template-areas:"j0 j2 j2" "j3 j2 j2" "j3 . j1" "extras extras extras"}
+#stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging).sheetEvents.sheetClock{grid-template-areas:"j0 j2 j2" "j3 j2 j2" "j3 . j1" "clock clock extras"}
+#stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging){background-image:url('art/sprig.webp');background-blend-mode:multiply}
+#stage[data-sheet=diary] #grid .stickyPanel .title{clip-path:none;position:static;width:auto;height:auto;overflow:visible}
+#stage[data-sheet=diary] #grid .title{color:#34472d;font-size:calc(3.6 * var(--u))}
+#stage[data-sheet=diary] #grid .stickyPanel #notes{align-content:center;align-items:center;gap:1.4em;justify-content:space-around}
+#stage[data-sheet=diary] #grid .stickyPanel .paper{padding:.95em .9em .9em}
+#stage[data-sheet=diary] #grid .stickyPanel .paper::before{inset:-.68em -.38em -.45em;filter:none}
+#stage[data-sheet=diary] #notes .paper{--slip:url('art/tape.webp')}
+#stage[data-sheet=diary] #notes .paper[data-shape=square]{--slip:url('art/pin.webp')}
+#stage[data-sheet=diary] #notes .paper[data-shape=list]{--slip:url('art/clip.webp');padding-top:1.4em}
+#stage[data-sheet=diary] #grid .stickyPanel .paper[data-color=sky]::before{filter:hue-rotate(150deg)}
+#stage[data-sheet=diary] #grid .pencilPanel #mini{background:repeating-linear-gradient(#fff3db 0 1.65em,#d9c8a9 1.65em calc(1.65em + 1px));box-shadow:2px 4px 4px #53381135}
+#stage[data-sheet=diary] #mini::before{content:"";display:block;height:.6em;margin:.28em .5em;background:repeating-linear-gradient(90deg,#cab18a 0 .7em,transparent .7em 1.55em)}
+#stage[data-sheet=diary].portrait #mast{height:9%!important;gap:.4em;flex-wrap:wrap}
+#stage[data-sheet=diary].portrait #mast #mTitle,#stage[data-sheet=diary].portrait #mast #mTime{font-size:calc(4.8 * var(--u))}
+#stage[data-sheet=diary].portrait #grid:not(.equalTiles){height:91%}
