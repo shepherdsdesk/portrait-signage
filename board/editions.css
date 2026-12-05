@@ -1,0 +1,47 @@
+[data-edition][aria-label]{font:inherit;border:1px solid #9494a0;border-radius:.5em;padding:.3em;background:#fff;color:#292333}
+#stage:is([data-edition=journal],[data-edition=sky]) #grid .panel{
+ --text:var(--writing);--sub:var(--faded);--muted:var(--faded);--accent:var(--highlight);
+ color:var(--writing);filter:none
+}
+#stage:is([data-edition=journal],[data-edition=sky]) .clock::after,
+#stage:is([data-edition=journal],[data-edition=sky]) .stickyPanel:has(.empty)::after{display:none}
+#stage:is([data-edition=journal],[data-edition=sky]) #grid .title{font-size:calc(3.1 * var(--u));margin-bottom:calc(1.4 * var(--u))}
+#stage:is([data-edition=journal],[data-edition=sky]) #notes .empty{display:block;color:var(--faded);font:italic calc(2.1 * var(--u))/1.6 serif}
+#stage:is([data-edition=journal],[data-edition=sky]) #notes{padding:1em .65em;gap:1.1em;align-content:flex-start}
+#stage:is([data-edition=journal],[data-edition=sky]) #notes .paper{font-size:calc(3 * var(--u));overflow:visible;position:relative;transform:rotate(-1deg);box-shadow:1px 6px 8px #271c1d38}
+#stage:is([data-edition=journal],[data-edition=sky]) #notes .paper:nth-child(even){transform:rotate(1deg)}
+#stage:is([data-edition=journal],[data-edition=sky]) #notes .paper::before{content:"";position:absolute;top:-.4em;left:34%;width:32%;height:.72em;background:#e9dfc69c;box-shadow:0 1px 1px #30231430;transform:rotate(-3deg)}
+#stage:is([data-edition=journal],[data-edition=sky]) .weekStrip{display:none}
+#stage:is([data-edition=journal],[data-edition=sky]) .taskLine::before{content:"□";margin-right:.46em;font-weight:400}
+#stage:is([data-edition=journal],[data-edition=sky]) #tasks .taskLine{font-size:calc(3.7 * var(--u));padding:.4em 0}
+#stage:is([data-edition=journal],[data-edition=sky]) .day{border-bottom:1px solid var(--line)}
+#stage:is([data-edition=journal],[data-edition=sky]) .mark{display:none}
+#stage[data-edition=journal]{--writing:#4d1719;--faded:#715b44;--highlight:#345138;background:#f7eedc url('art/grain.png');font-family:'Nanum Myeongjo','AppleMyungjo','Batang','Noto Serif CJK KR',Georgia,serif}
+#stage[data-edition=journal] #mast{font-family:inherit;font-size:calc(6 * var(--u));color:#521518;letter-spacing:-.06em}
+#stage[data-edition=journal] #mast button{color:#29432b;background:transparent;border:0;border-bottom:1px solid;border-radius:0}
+#stage[data-edition=journal] #grid .panel{background:transparent;border-radius:0;padding:calc(1.7 * var(--u));border-top:1px solid #9b8669;--line:#b9a58b;--card:#e9dec8}
+#stage[data-edition=journal] #grid .title{color:#304629;border-bottom:1px solid #9c8a71;padding-bottom:.22em}
+#stage[data-edition=journal] .clock #time{color:#59191b;font-family:Georgia,serif;font-size:calc(8 * var(--u))!important;font-weight:600}
+#stage[data-edition=journal] #grid .clock :is(#date,#officeState,#sky,#temp,#range,#motto,#focus .lbl){color:#344930}
+#stage[data-edition=journal] #grid .pencilPanel #mini{background:repeating-linear-gradient(to bottom,#fcf6e6 0 1.35em,#d7c8af 1.35em calc(1.35em + 1px));box-shadow:1px 3px 5px #4d30142b}
+#stage[data-edition=journal] #miniPaper{opacity:.22}
+#stage[data-edition=journal] #grid .stickyPanel{border-left:1px solid #ae977b}
+#stage[data-edition=journal] #notes .paper[data-shape=square]::before{left:47%;height:.7em;width:.7em;border-radius:50%;background:radial-gradient(at 28% 24%,#f2d694,#a97b33 67%,#644417);box-shadow:1px 2px 3px #52361c85}
+#stage[data-edition=journal]:not(.portrait):has(#grid:not(.equalTiles)) #mast{position:absolute;left:0;top:0;width:40%;height:13%;z-index:1;gap:.55em}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles),.layoutMini[data-edition=journal]:not(.equalTiles){height:100%;grid-template-columns:32fr 10fr 23fr 35fr;grid-template-rows:13fr 24fr 34fr 29fr;grid-template-areas:". . s0 s0" "s1 s3 s3 s3" "s4 s3 s3 s3" "s4 s5 s5 s2"}
+.layoutMini[data-edition=journal]:not(.equalTiles){height:230px}
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles) [data-tile=clock]{justify-content:center;align-items:center;flex-direction:row;flex-wrap:wrap;gap:1em;border:0;padding:0}
+#stage[data-edition=journal] #grid .clock #weather{margin:0;border:none;padding:0}
+#stage[data-edition=journal] .clock #motto:empty{display:none}
+#stage[data-edition=sky]{--writing:#f1f1ff;--faded:#c1c9ef;--highlight:#d4ff52;background:#07112a url('art/stars.jpg') center top/100% auto}
+#stage[data-edition=sky] #mast{font-family:Georgia,'Batang',serif;letter-spacing:.04em;font-size:calc(4.6 * var(--u));height:calc(9 * var(--u))}
+#stage[data-edition=sky] #mast::before{content:"✝";font-weight:400;color:#f3efff;text-shadow:0 0 9px #d4e1ff}
+#stage[data-edition=sky] #grid{height:calc(100% - 9 * var(--u))}
+#stage[data-edition=sky] #grid .panel{border:1px solid #a8b4d2;box-shadow:inset 0 0 0 2px #3b4465;background:linear-gradient(145deg,#111d3aee,#080e21f5);border-radius:calc(2.2 * var(--u));--line:#647393;--card:#233055}
+#stage[data-edition=sky] #grid .clock{background:linear-gradient(90deg,#071329ef,#0a19347a 37%,transparent 74%),url('art/observatory.jpg') center 57%/cover}
+#stage[data-edition=sky] #grid .clock #time{font-family:Georgia,serif;font-size:calc(10 * var(--u));text-shadow:0 1px 8px #070a22}
+#stage[data-edition=sky] #grid .stickyPanel{background:linear-gradient(#0b1636d9,#111f49d9),url('art/observatory.jpg') right bottom/cover}
+#stage[data-edition=sky] #tasks .taskLine:first-child{border:2px solid #caef50;border-radius:.3em;padding:.4em}
+#stage[data-edition=sky] #grid #hero{border-color:#ceef51}
+#stage[data-edition=sky]:not(.portrait) #grid:not(.equalTiles),.layoutMini[data-edition=sky]:not(.equalTiles){grid-template-columns:28fr 27fr 45fr;grid-template-rows:33fr 25fr 27fr 15fr;grid-template-areas:"s0 s0 s3" "s1 s4 s3" "s2 s4 s3" "s2 s4 s5"}
+#stage:is([data-edition=sky],[data-edition=journal]).portrait #grid:not(.equalTiles){grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1.35fr 1fr;grid-template-areas:"s0 s0" "s1 s4" "s3 s3" "s2 s5"}

@@ -61,8 +61,20 @@ export function arrange({grid, toolbar, editButton, notice, change, always=false
   editButton?.addEventListener('click',()=>mode(!active));
   toolbar.querySelector('[data-reset]').onclick=()=>save(d=>{d.tileOrder=initial.slice();d.tileStyle='mosaic';});
   toolbar.querySelector('[data-style]').onclick=()=>save(d=>{d.tileStyle=d.tileStyle==='equal'?'mosaic':'equal';});
+  const editions=['journal','sky','atlas'];
+  const selector=toolbar.querySelector('[data-edition]');
+  const surface=grid.closest('#stage') || grid;
+  const url=new URL(location.href);
+  let preview=editions.includes(url.searchParams.get('design')) ? url.searchParams.get('design') : null;
+  selector.onchange=()=>{
+    preview=null;url.searchParams.delete('design');history.replaceState(null,'',url);
+    const edition=selector.value;
+    save(d=>{d.edition=edition;});
+  };
   mode(always);
   return function render(d){
+    const edition=preview || (editions.includes(d.edition)?d.edition:"journal");
+    surface.dataset.edition=selector.value=edition;
     const order=orderOf(d.tileOrder);cards.forEach(c=>{
       const pos=order.indexOf(c.dataset.tile);c.style.gridArea='s'+pos;c.style.order=String(pos);
     });
@@ -70,3 +82,4 @@ export function arrange({grid, toolbar, editButton, notice, change, always=false
     toolbar.querySelector('[data-style]').textContent=d.tileStyle==='equal'?'비대칭 배치로':'균등 배치로';
   };
 }
+
