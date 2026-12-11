@@ -116,7 +116,7 @@
 <script type="module">
 import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, collection, getDoc, setDoc, deleteDoc, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, collection, getDoc, getDocFromServer, setDoc, deleteDoc, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
 const channel = 'main';
@@ -129,8 +129,13 @@ const thumbs = {};
 
 let previousMain = null, previousPrayer = null;
 const duration = value => Math.max(1, Math.min(3600, Math.round(Number(value) || 7)));
-const samePlaylist = (a, b) => JSON.stringify(a?.slides || []) === JSON.stringify(b?.slides || [])
-  && a?.rotation === b?.rotation;
+function playlistSignature(data) {
+  return JSON.stringify([data?.rotation, data?.slides || []], (_, value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
+  });
+}
+const samePlaylist = (a, b) => playlistSignature(a) === playlistSignature(b);
 
 function status(text, err) { $('status').textContent = text; $('status').className = err ? 'err' : ''; }
 function explain(e) {
@@ -352,7 +357,7 @@ if (!config || !config.projectId || !config.apiKey) {
       if (!a.exists()) { await signOut(auth); throw Error('관리자로 등록되지 않은 계정입니다.'); }
       profile = a.data(); owner = profile.role === 'owner';
       if (!owner && !(profile.role === 'editor' && ['both', channel].includes(profile.channel))) throw Error('통합 재생목록을 편집하려면 최종관리자에게 권한을 요청하세요.');
-      const [d, prayer] = await Promise.all([getDoc(doc(db, 'signage', channel)), getDoc(doc(db, 'signage', 'prayer'))]);
+      const [d, prayer] = await Promise.all([getDocFromServer(doc(db, 'signage', channel)), getDocFromServer(doc(db, 'signage', 'prayer'))]);
       previousMain = d.data();
       previousPrayer = prayer.data();
       if (previousPrayer?.slides?.length && !owner && profile.channel !== 'both') {
