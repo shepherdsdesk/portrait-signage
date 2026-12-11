@@ -14,7 +14,8 @@ service cloud.firestore {
       allow list: if owner();
       allow create: if owner()
         && request.resource.data.keys().hasOnly(['role','name','channel','loginId'])
-        && request.resource.data.role == 'editor'
+        && request.resource.data.role in ['editor','owner']
+        && (request.resource.data.role != 'owner' || request.resource.data.channel == 'both')
         && request.resource.data.channel in ['main','prayer','both']
         && request.resource.data.name is string && request.resource.data.loginId is string;
       allow update, delete: if false;

@@ -103,8 +103,13 @@
             <label for="newName">이름</label><input id="newName">
             <label for="newPw">초기 비밀번호 (8자 이상)</label><input id="newPw" type="password" autocomplete="new-password">
 
+            <label for="newRole">권한</label><select id="newRole"><option value="editor">일반 관리자</option><option value="owner">최종관리자</option></select>
             <div class="row"><button id="addAdmin">관리자 추가</button></div>
-            <p class="note" id="ownerMsg"></p>
+            <p class="note" id="ownerMsg" role="status"></p>
+            <hr>
+            <h2>등록된 관리자</h2>
+            <p class="note" id="adminListStatus" role="status"></p>
+            <ul id="adminList" style="padding-left:20px; overflow-wrap:anywhere"></ul>
           </div>
         </div>
       </aside>
@@ -116,7 +121,7 @@
 <script type="module">
 import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, collection, getDoc, getDocFromServer, setDoc, deleteDoc, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, collection, getDoc, getDocFromServer, setDoc, deleteDoc, runTransaction, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
 const channel = 'main';
@@ -314,10 +319,31 @@ $('applyTime').onclick = () => {
   scheduleSave();
 };
 
-/* ---------- 관리자 추가 (최종관리자만) ---------- */
+/* ---------- 관리자 관리 (최종관리자만) ---------- */
+let stopAdminList;
+const roleLabel = role => role === 'owner' ? '최종관리자' : role === 'editor' ? '일반 관리자' : '권한 미지정';
+function watchAdminList(uid, email) {
+  $('adminListStatus').textContent = '불러오는 중…';
+  stopAdminList = onSnapshot(collection(db, 'admins'), snapshot => {
+    const entries = snapshot.docs.map(doc => {
+      const { name, loginId, role } = doc.data();
+      return { name: name || loginId || (doc.id === uid && email) || doc.id, loginId, role };
+    });
+    entries.sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner') || a.name.localeCompare(b.name, 'ko'));
+    $('adminList').replaceChildren(...entries.map(({ name, loginId, role }) => {
+      const item = document.createElement('li');
+      item.textContent = name + (loginId && loginId !== name ? ' (' + loginId + ')' : '') + ' · ' + roleLabel(role);
+      return item;
+    }));
+    $('adminListStatus').textContent = entries.length ? '총 ' + entries.length + '명' : '등록된 관리자가 없습니다.';
+  }, error => {
+    $('adminList').replaceChildren();
+    $('adminListStatus').textContent = '목록을 불러오지 못했습니다. ' + explain(error);
+  });
+}
 $('addAdmin').onclick = async () => {
   if (!owner) return;
-  const id = $('newId').value.trim().toLowerCase(), name = $('newName').value.trim(), pw = $('newPw').value, ch = 'both', out = $('ownerMsg');
+  const id = $('newId').value.trim().toLowerCase(), name = $('newName').value.trim(), pw = $('newPw').value, role = $('newRole').value, out = $('ownerMsg');
   if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(id) || !name || pw.length < 8) { out.textContent = '아이디 3~32자(영문·숫자), 이름, 비밀번호 8자 이상을 입력하세요.'; return; }
   $('addAdmin').disabled = true;
   let second, created;
@@ -325,12 +351,14 @@ $('addAdmin').onclick = async () => {
     second = initializeApp(config, 'provision-' + Date.now());
     const sa = getAuth(second); await setPersistence(sa, inMemoryPersistence);
     created = await createUserWithEmailAndPassword(sa, id + '@signage.example', pw);
-    await setDoc(doc(db, 'admins', created.user.uid), { role: 'editor', name, channel: ch, loginId: id });
-    out.textContent = '추가 완료: ' + id; $('newId').value = $('newName').value = $('newPw').value = '';
-    await signOut(sa);
+    await setDoc(doc(db, 'admins', created.user.uid), { role, name, channel: 'both', loginId: id });
+    created = null;
+    $('newRole').value = 'editor';
+    out.textContent = roleLabel(role) + ' 추가 완료 · ' + id; $('newId').value = $('newName').value = $('newPw').value = '';
+    await signOut(sa).catch(() => {});
   } catch (e) {
     if (created) { try { await created.user.delete(); } catch (x) {} }
-    out.textContent = '추가 실패: ' + (e.code || e.message);
+    out.textContent = '추가 실패 — ' + explain(e);
   } finally { if (second) await deleteApp(second).catch(() => {}); $('addAdmin').disabled = false; }
 };
 
@@ -349,6 +377,9 @@ if (!config || !config.projectId || !config.apiKey) {
   $('password').onkeydown = e => { if (e.key === 'Enter') signin(); };
   $('logout').onclick = () => signOut(auth);
   onAuthStateChanged(auth, async u => {
+    if (stopAdminList) { stopAdminList(); stopAdminList = null; }
+    $('adminList').replaceChildren();
+    $('adminListStatus').textContent = '';
     user = u; ready = false; owner = false;
     $('workspace').hidden = true; $('login').hidden = false; $('ownerTools').hidden = true;
     if (!u) return;
@@ -369,6 +400,7 @@ if (!config || !config.projectId || !config.apiKey) {
       $('rotation').value = String([0, 90, 270].includes(Number(data.rotation)) ? Number(data.rotation) : 90);
       $('account').textContent = (profile.name || u.email.split('@')[0]) + (owner ? ' · 최종관리자' : ' · 관리자');
       $('ownerTools').hidden = !owner;
+      if (owner) watchAdminList(u.uid, u.email);
       ready = true; render();
       $('login').hidden = true; $('workspace').hidden = false;
       status(previousPrayer?.slides?.length ? '통합 목록을 불러왔습니다. 첫 변경 시 한 목록으로 저장됩니다.' : (d.exists() ? '연결됨 ✓' : '연결됨 ✓  첫 사진을 올려 주세요.'));
