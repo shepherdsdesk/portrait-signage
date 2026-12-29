@@ -15,6 +15,10 @@
   /* 두 장의 레이어를 번갈아 쓰며 크로스페이드 */
   .layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; z-index: 1; transition: opacity 800ms ease-in-out; }
   .layer img, .layer video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; background: #000; border: 0; }
+  /* 사진은 어떤 비율이든 잘리지 않게 전체를 보이고(contain), 남는 자리는 같은 사진을 흐리게 깔아 채움 */
+  .layer img.fit { object-fit: contain; background: transparent; z-index: 1; }
+  .layer img.fill { object-fit: cover; }
+  .layer img.bg { object-fit: cover; z-index: 0; -webkit-filter: blur(36px) brightness(.55) saturate(1.1); filter: blur(36px) brightness(.55) saturate(1.1); -webkit-transform: scale(1.15); transform: scale(1.15); }
   video::-webkit-media-controls { display: none !important; }
 
   /* 콘텐츠가 없거나 모두 실패했을 때 보이는 기본 화면 */
@@ -236,12 +240,18 @@
       putVideo(item, layer, token);
     }
   }
+  // 사진 비율이 화면과 거의 같으면(2% 이내) 꽉 채우고, 다르면 전체를 보이게 + 흐린 배경
   function putImage(url, item, layer, token) {
-    var img = document.createElement('img');
-    img.onload = function () { reveal(layer, item, token); };
+    var bg = document.createElement('img'), img = document.createElement('img');
+    bg.className = 'bg'; img.className = 'fit';
+    img.onload = function () {
+      var sr = stage.offsetWidth / Math.max(1, stage.offsetHeight), ir = img.naturalWidth / Math.max(1, img.naturalHeight);
+      if (Math.abs(ir / sr - 1) < 0.02) { img.className = 'fill'; if (bg.parentNode) bg.parentNode.removeChild(bg); }
+      reveal(layer, item, token);
+    };
     img.onerror = function () { fail(token, layer); };
-    layer.appendChild(img);
-    img.src = url;
+    layer.appendChild(bg); layer.appendChild(img);
+    bg.src = url; img.src = url;
   }
   function putVideo(item, layer, token) {
     var v = document.createElement('video');
