@@ -30,8 +30,19 @@
   /* 재생목록: 모든 칸이 같은 크기·같은 간격 */
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 14px; }
   .item { border: 1px solid #e3e8f0; border-radius: 12px; padding: 10px; background: #fff; display: flex; flex-direction: column; }
-  .thumb { width: 100%; aspect-ratio: 9 / 16; border-radius: 8px; background: #e9eef7; object-fit: cover; display: block; }
-  .vthumb { width: 100%; aspect-ratio: 9 / 16; border-radius: 8px; background: #23324d; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  /* 미리보기 = TV와 똑같이: 화면 비율 액자 안에 사진 전체 + 남는 자리는 흐린 같은 사진 */
+  .frame { position: relative; width: 100%; aspect-ratio: var(--screen, 9 / 16); border-radius: 8px; overflow: hidden; background: #111; }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .frame .bg { object-fit: cover; filter: blur(14px) brightness(.55); transform: scale(1.15); }
+  .frame .fit { object-fit: contain; }
+  .fitTag { margin-top: 6px; font-size: 12px; line-height: 1.35; color: #6a7b97; min-height: 2.7em; }
+  .fitTag b { color: #1f7a4d; }
+  .fitTag b.warn { color: #a5641b; }
+  .spec { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; margin: 6px 0 0; }
+  .spec dt { color: #6a7b97; }
+  .spec dd { margin: 0; font-weight: 600; }
+  .specBig { font-size: 22px; font-weight: 800; color: #23477c; margin: 4px 0 2px; }
+  .vthumb { width: 100%; aspect-ratio: var(--screen, 9 / 16); border-radius: 8px; background: #23324d; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
   .item .no { font-size: 12px; color: #6a7b97; margin-top: 8px; }
   .item .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .item label { margin: 6px 0 3px; font-size: 12px; }
@@ -66,7 +77,7 @@
       <div>
         <div class="card">
           <h2>사진 올리기</h2>
-          <div id="drop">여기를 눌러 사진을 고르거나, 사진을 끌어다 놓으세요<br><span class="note">여러 장 가능 · TV 크기로 자동 축소 · 올리면 자동 저장 · 사진과 영상 합계 최대 100개</span></div>
+          <div id="drop">여기를 눌러 사진을 고르거나, 사진을 끌어다 놓으세요<br><span class="note">여러 장 가능 · 권장 <b id="dropSpec">1080 × 1920</b> · 다른 크기도 잘리지 않고 전체가 보입니다 · 사진과 영상 합계 최대 100개</span></div>
           <input id="files" type="file" accept="image/*" multiple hidden>
           <hr>
           <label for="url">또는 인터넷 주소로 추가 (MP4 영상·이미지 https 주소)</label>
@@ -91,6 +102,15 @@
           <select id="rotation"><option value="90">세로 (90° 회전)</option><option value="270">세로 (270° 회전)</option><option value="0">가로</option></select>
           <div class="row"><a class="btn" id="tvLink" href="index.html" target="_blank" rel="noopener">TV 화면 열기</a></div>
           <p class="note">TV 리모컨: ◀ ▶ 이전·다음, 확인 버튼 일시정지</p>
+        </div>
+        <div class="card" id="specCard">
+          <h2>사진 규격 안내</h2>
+          <p class="note" style="margin-top:0">이 화면에 딱 맞는 크기</p>
+          <div class="specBig" id="specMain">1080 × 1920 px</div>
+          <p class="note" id="specRatio" style="margin-top:0">세로 9:16 · 4K로 만들면 2160 × 3840</p>
+          <dl class="spec" id="specList"></dl>
+          <p class="note">어떤 크기의 사진을 올려도 <b>잘리지 않고 전체가 보입니다.</b> 비율이 다르면 남는 자리를 같은 사진을 흐리게 깔아 채웁니다. 재생목록의 미리보기가 TV에 보이는 모습 그대로입니다.</p>
+          <p class="note">캔바·미리캔버스·파워포인트에서 만들 때는 위 크기로 새 디자인을 시작하세요. 글자와 QR은 가장자리에서 5% 이상 안쪽에 두면 안전합니다.</p>
         </div>
         <div class="card">
           <h2>관리자 계정</h2>
@@ -175,7 +195,7 @@ async function prepare(file) {
     data = encode(img, side, q);
   }
   if (data.length > MAX_DATA) throw Error(file.name + ': 사진을 충분히 줄이지 못했습니다.');
-  return { data, thumb: encode(img, 240, 0.7) };
+  return { data, thumb: encode(img, 240, 0.7), w: img.naturalWidth || img.width, h: img.naturalHeight || img.height };
 }
 
 /* ---------- 저장 ---------- */
@@ -222,16 +242,46 @@ async function save() {
 }
 
 /* ---------- 재생목록 화면 ---------- */
+// TV 화면 비율 (세로면 9:16, 가로면 16:9)
+function screenRatio() { return Number($('rotation').value) === 0 ? 16 / 9 : 9 / 16; }
+function fitText(w, h) {
+  const r = (w / h) / screenRatio();
+  if (Math.abs(r - 1) < 0.02) return '<b>딱 맞음</b> · 화면을 꽉 채웁니다';
+  return r > 1 ? '<b class="warn">위아래 여백</b> · 가로가 넓은 사진이라 위아래를 흐린 배경으로 채움'
+               : '<b class="warn">양옆 여백</b> · 세로가 긴 사진이라 양옆을 흐린 배경으로 채움';
+}
 function thumbOf(s) {
   if (s.type === 'video') { const d = document.createElement('div'); d.className = 'vthumb'; d.textContent = '▶ MP4'; return d; }
-  const img = document.createElement('img'); img.className = 'thumb'; img.alt = '';
-  if (s.src) img.src = s.src;
-  else if (thumbs[s.media]) img.src = thumbs[s.media];
+  const frame = document.createElement('div'); frame.className = 'frame';
+  const bg = document.createElement('img'); bg.className = 'bg'; bg.alt = '';
+  const img = document.createElement('img'); img.className = 'fit'; img.alt = '';
+  const tag = document.createElement('div'); tag.className = 'fitTag';
+  frame.append(bg, img);
+  const set = src => { bg.src = img.src = src; };
+  img.onload = () => {
+    const w = s.w || img.naturalWidth, h = s.h || img.naturalHeight;
+    tag.innerHTML = (s.w ? s.w + ' × ' + s.h + ' px · ' : '비율 ' + (w / h).toFixed(2) + ' · ') + fitText(w, h);
+  };
+  if (s.src) set(s.src);
+  else if (thumbs[s.media]) set(thumbs[s.media]);
   else {
     const url = 'https://firestore.googleapis.com/v1/projects/' + config.projectId + '/databases/(default)/documents/media/' + s.media + '?mask.fieldPaths=thumb&key=' + config.apiKey;
-    fetch(url).then(r => r.json()).then(j => { const t = j.fields && j.fields.thumb && j.fields.thumb.stringValue; if (t) { thumbs[s.media] = t; img.src = t; } }).catch(() => {});
+    fetch(url).then(r => r.json()).then(j => { const t = j.fields && j.fields.thumb && j.fields.thumb.stringValue; if (t) { thumbs[s.media] = t; set(t); } }).catch(() => {});
   }
-  return img;
+  const wrap = document.createElement('div'); wrap.append(frame, tag);
+  return wrap;
+}
+// 오른쪽 '사진 규격 안내'를 지금 화면 방향에 맞게
+function showSpec() {
+  const land = Number($('rotation').value) === 0;
+  document.documentElement.style.setProperty('--screen', land ? '16 / 9' : '9 / 16');
+  $('specMain').textContent = land ? '1920 × 1080 px' : '1080 × 1920 px';
+  $('dropSpec').textContent = land ? '1920 × 1080' : '1080 × 1920';
+  $('specRatio').textContent = land ? '가로 16:9 · 4K로 만들면 3840 × 2160' : '세로 9:16 · 4K로 만들면 2160 × 3840';
+  const rows = land
+    ? [['1920 × 1080 (16:9)', '딱 맞음'], ['1080 × 1080 (정사각)', '양옆 여백'], ['1080 × 1350 (인스타 4:5)', '양옆 여백 큼'], ['A4 가로 (√2:1)', '양옆 조금 여백']]
+    : [['1080 × 1920 (9:16)', '딱 맞음'], ['1080 × 1350 (인스타 4:5)', '위아래 여백'], ['1080 × 1080 (정사각)', '위아래 여백 큼'], ['A4 세로 (1:√2)', '위아래 조금 여백'], ['1920 × 1080 (가로)', '작게 보임 — 비추천']];
+  $('specList').replaceChildren(...rows.flatMap(([a, b]) => { const t = document.createElement('dt'); t.textContent = a; const d = document.createElement('dd'); d.textContent = b; return [t, d]; }));
 }
 function local(iso) { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
 function btn(text, cls, fn) { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.onclick = fn; return b; }
@@ -278,12 +328,12 @@ async function upload(files) {
   try {
     for (const f of files) {
       status(`사진 준비 중 (${done + 1}/${files.length}) ${f.name}`);
-      const { data, thumb } = await prepare(f);
+      const { data, thumb, w, h } = await prepare(f);
       status(`올리는 중 (${done + 1}/${files.length}) ${f.name}`);
       const ref = doc(collection(db, 'media'));
       await setDoc(ref, { channel, data, thumb, name: f.name, createdAt: serverTimestamp(), createdBy: user.uid });
       thumbs[ref.id] = thumb;
-      slides.push({ media: ref.id, type: 'image', name: f.name, duration: seconds, start: '', end: '' });
+      slides.push({ media: ref.id, type: 'image', name: f.name, duration: seconds, start: '', end: '', w, h });
       savedMedia.add(ref.id);
       done++;
       render();
@@ -308,7 +358,7 @@ $('addUrl').onclick = () => {
     $('url').value = ''; render(); scheduleSave();
   } catch (e) { status('https:// 로 시작하는 주소를 넣어 주세요.', true); }
 };
-$('rotation').onchange = scheduleSave;
+$('rotation').onchange = () => { showSpec(); render(); scheduleSave(); };
 $('photoSeconds').onchange = () => { $('photoSeconds').value = duration($('photoSeconds').value); };
 $('applyTime').onclick = () => {
   const seconds = duration($('photoSeconds').value);
@@ -401,7 +451,7 @@ if (!config || !config.projectId || !config.apiKey) {
       $('account').textContent = (profile.name || u.email.split('@')[0]) + (owner ? ' · 최종관리자' : ' · 관리자');
       $('ownerTools').hidden = !owner;
       if (owner) watchAdminList(u.uid, u.email);
-      ready = true; render();
+      showSpec(); ready = true; render();
       $('login').hidden = true; $('workspace').hidden = false;
       status(previousPrayer?.slides?.length ? '통합 목록을 불러왔습니다. 첫 변경 시 한 목록으로 저장됩니다.' : (d.exists() ? '연결됨 ✓' : '연결됨 ✓  첫 사진을 올려 주세요.'));
     } catch (e) { $('loginMsg').textContent = e.code ? explain(e) : e.message; }
